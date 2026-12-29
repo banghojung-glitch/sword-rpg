@@ -1,0 +1,1029 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SWORD RPG</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
+:root{--gold:#eac77d}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#07111c;color:white;font-family:'Noto Sans KR',sans-serif;touch-action:none;user-select:none}
+button,input{font-family:inherit}button{cursor:pointer;touch-action:manipulation}
+#game{position:fixed;inset:0;width:100%;height:100%}
+#screenFrame{position:fixed;inset:0;pointer-events:none;z-index:2;border:2px solid #b18a4b55;box-shadow:inset 0 0 55px #0009}
+.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at center,#263b4c,#030914 75%)}
+#equipmentUI,#shopUI,#enhanceUI,#materialUI,#skillUI{display:none}
+.panel,.gamePanel{width:min(600px,100%);max-height:92vh;overflow:auto;padding:22px;background:linear-gradient(145deg,#172a42f5,#091321f8);border:1px solid #c3a16b;box-shadow:0 20px 70px #000b}
+.panel{text-align:center;width:min(440px,100%)}
+.logoSmall{font-family:Cinzel,serif;font-size:10px;letter-spacing:5px;color:#d6b777}
+.gameLogo{font-family:Cinzel,serif;font-size:clamp(32px,8vw,46px);color:#f3d69d;text-shadow:0 3px 0 #79582e,0 5px 20px #d7a54b77;margin:12px 0 5px}
+.divider{height:1px;width:180px;margin:15px auto;background:linear-gradient(90deg,transparent,#d8b46f,transparent)}
+#loading{z-index:100}
+.loadingContent{width:min(430px,90%);text-align:center}
+.loadingTrack{height:9px;margin:28px 0 12px;background:#030914;border:1px solid #a98b58;border-radius:20px;overflow:hidden}
+#loadingBar{height:100%;width:0;background:linear-gradient(90deg,#a87939,#f8dfa5,#fff0c2)}
+#loadingPercent{font-family:Cinzel,serif;color:#f3d69d}
+.field{text-align:left;margin:12px 0}
+.field label{display:block;font-size:11px;color:#d5c19a;margin-bottom:6px}
+.field input{width:100%;padding:13px;border-radius:6px;border:1px solid #53677e;background:#081321;color:white;font-size:14px}
+.mainButton,.actionButton{width:100%;margin-top:10px;padding:12px;background:linear-gradient(135deg,#f2d69a,#a87939);color:#182030;font-weight:800;border:1px solid #ffe7ac;border-radius:5px}
+.authTabs{display:flex;gap:7px;margin:22px 0 16px}
+.authTab{flex:1;padding:11px;border:1px solid #5d718b;background:#14243a;color:#aebed0;border-radius:6px}
+.authTab.active{background:linear-gradient(135deg,#e8cc91,#a87939);color:#172033;font-weight:800}
+.authMessage{font-size:11px;color:#f0a0a0;min-height:18px;margin-top:10px}
+.weaponCards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
+.weaponCard{padding:18px 9px;background:linear-gradient(160deg,#203750,#0a1524);border:1px solid #64758a;border-radius:9px;color:white}
+.weaponIcon{font-size:42px}.weaponName{font-size:18px;font-weight:800;color:#f5dba7}
+#huntSelect{display:none;z-index:40;background:#030914ed}
+#stageClear{display:none;z-index:80;background:#030914eF}
+#stageChallengeButton{position:fixed;top:61px;right:12px;z-index:9;display:none;pointer-events:auto;padding:8px 12px;border:1px solid #ffe7ac;border-radius:8px;background:linear-gradient(135deg,#f5dfa9,#a87939);color:#172033;font-size:11px;font-weight:900;box-shadow:0 4px 15px #0009}
+#groundSelect{display:none;z-index:41;background:#030914ed}
+#groundPanel{width:min(650px,100%);max-height:90vh;overflow:auto;padding:20px;background:linear-gradient(145deg,#172a42,#091321);border:1px solid #c3a16b}
+#groundCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:430px){#stageChallengeButton{top:61px;right:8px;padding:7px 9px;font-size:10px}#logout{right:125px;top:62px}#groundCards{grid-template-columns:1fr}}
+.stageClearBox{width:min(420px,100%);padding:25px;text-align:center;background:linear-gradient(145deg,#243d58,#091321);border:1px solid #e8c77e;box-shadow:0 20px 70px #000c;border-radius:12px}
+.stageClearTitle{font-family:Cinzel,serif;font-size:27px;color:#f6d99e;text-shadow:0 2px 15px #e4b85b66}
+.stageProgress{font-size:11px;color:#b9c8d8;margin:12px 0 18px}
+.stageCard{position:relative;padding:12px;background:linear-gradient(145deg,#203750,#0b1625);border:1px solid #64758a;border-radius:8px;min-height:95px}
+.stageCard.locked{opacity:.42;filter:grayscale(.7)}
+.stageCard.current{border-color:#f3d69d;box-shadow:0 0 14px #d9ad5b44}
+.stageCard strong{display:block;color:#f3d69d;font-size:14px}
+.stageCard small{display:block;color:#c5d0df;font-size:9px;margin-top:6px}
+.stageCard button{width:100%;margin-top:9px;padding:7px;border:1px solid #e9ce92;border-radius:4px;background:linear-gradient(135deg,#f2d69a,#a87939);font-weight:800;color:#172033;font-size:10px}
+.stageRegionTitle{grid-column:1/-1;color:#f1d49c;font-size:12px;padding:9px 4px 2px;border-bottom:1px solid #826d4d;letter-spacing:1px}
+#huntPanel{width:min(650px,100%);max-height:90vh;overflow:auto;padding:20px;background:linear-gradient(145deg,#172a42,#091321);border:1px solid #c3a16b}
+#huntCards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.huntCard,.itemCard,.shopTier{padding:13px;background:linear-gradient(145deg,#203750,#0b1625);border:1px solid #64758a;border-radius:8px}
+.huntCard strong,.itemCard strong{display:block;color:#f3d69d}
+.huntLevel,.huntMonsters{font-size:10px;color:#c5d0df;margin-top:7px}
+.huntCard button,.itemCard button,.shopItem button{width:100%;margin-top:10px;padding:8px;border:1px solid #e9ce92;border-radius:4px;background:linear-gradient(135deg,#f2d69a,#a87939);font-weight:800;color:#172033;font-size:11px}
+#closeHunt,.closePanel{width:100%;padding:11px;margin-top:14px;background:#172a42;border:1px solid #71839a;color:#e6d3ac;border-radius:5px}
+#topHUD{position:fixed;top:0;left:0;right:0;height:112px;display:none;align-items:flex-start;justify-content:space-between;padding:10px 15px;gap:8px;pointer-events:none;z-index:3;background:linear-gradient(180deg,#050b17ee,#081321bd 70%,transparent)}
+#playerPanel{width:260px;max-width:48%;height:91px;display:flex;align-items:center;gap:11px;padding:9px 12px;background:linear-gradient(135deg,#182b43ee,#091321f5);border:1px solid #b08b51;border-radius:10px}
+#avatar{width:45px;height:45px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:#344b65;border:2px solid var(--gold);font-size:24px}
+#playerInfo{flex:1;min-width:0}
+#playerName{font-size:12px;font-weight:800;color:#fff0c3}
+#levelText{font-size:9px;color:#a9b8ca;margin:2px 0 5px}
+.statusLine{display:flex;align-items:center;gap:5px;font-size:9px;color:#d9e0e9;margin-top:4px}
+.meter{height:7px;flex:1;background:#020812;border:1px solid #526075;border-radius:8px;overflow:hidden}
+.meterFill{height:100%;transition:width .2s}
+#hp{background:linear-gradient(90deg,#8b192c,#ff6374)}
+#exp{background:linear-gradient(90deg,#8b6127,#e8bc61)}
+#mp{background:linear-gradient(90deg,#175ca9,#58cfff)}
+#rightHUD{display:flex;gap:5px;align-items:flex-start}
+.resource{min-width:58px;height:43px;padding:6px;display:flex;align-items:center;gap:4px;background:#12243a;border:1px solid #a38452;border-radius:8px}
+.resourceIcon{font-size:15px}.resourceValue{font-size:10px;font-weight:800;color:#ffe1a0}
+#logout{position:fixed;right:145px;top:61px;z-index:8;padding:5px 9px;font-size:9px;color:#d5c19a;background:#101d30dd;border:1px solid #8b744d;border-radius:5px;display:none}
+#location{position:fixed;top:120px;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;text-align:center;min-width:200px;display:none}
+#locationName{font-family:Cinzel,serif;font-size:15px;color:#f0d49c;letter-spacing:3px;text-shadow:0 2px 10px #000}
+#locationSub{font-size:8px;color:#d0c1a1;letter-spacing:2px;margin-top:4px}
+#locationLine{width:90px;height:1px;margin:8px auto;background:linear-gradient(90deg,transparent,#e9c477,transparent)}
+#mapPanel{position:fixed;right:14px;top:116px;width:122px;height:126px;z-index:3;background:#12243aee;border:1px solid #b18b50;border-radius:10px;padding:8px;pointer-events:none;display:none}
+#mapTitle{font-family:Cinzel,serif;font-size:9px;color:var(--gold);text-align:center;margin-bottom:6px}
+#miniMap{width:100%;height:85px;border:1px solid #526b67;border-radius:5px;position:relative;overflow:hidden}
+#miniPlayer{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffe7a3;border:1px solid white;left:50%;top:50%;transform:translate(-50%,-50%)}
+#miniMonsters{position:absolute;inset:0}
+#controls{position:fixed;left:0;right:0;bottom:0;height:190px;z-index:4;pointer-events:none;background:linear-gradient(0deg,#06101ddd,transparent);display:none}
+#joystick{position:absolute;left:23px;bottom:22px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#253c57,#14263e 58%,#091421 72%);border:2px solid #9b7b49;box-shadow:0 5px 22px #000b;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:57px;height:57px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#b9c7d5,#607b99 45%,#263b55 85%);border:2px solid #d6bd8b;pointer-events:none}
+#joystickLabel{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font-size:7px;letter-spacing:2px;color:#b7a47f}
+#attackWrap{position:absolute;right:24px;bottom:24px;width:104px;height:104px;pointer-events:auto}
+#attack{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;border:3px solid #d6ad66;background:radial-gradient(circle at 35% 25%,#a34b4b,#541b2c 65%,#210d1c);color:#ffe7b0;font-size:35px;touch-action:none}
+#attack.aiming{background:radial-gradient(circle at 35% 25%,#e3a05b,#883a35 65%,#351322)}
+#attackCaption{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:2px;color:#f0d69e;white-space:nowrap}
+#skillBar{position:fixed;left:50%;bottom:155px;transform:translateX(-50%);z-index:7;display:none;gap:5px;justify-content:center;width:calc(100% - 12px);pointer-events:auto}
+.skillQuick{width:clamp(39px,12vw,53px);height:53px;min-width:0;padding:3px 1px;border-radius:8px;border:1px solid #8eb8d1;background:linear-gradient(145deg,#244666,#101b30);color:#e8f6ff;box-shadow:0 3px 10px #0009;position:relative;overflow:hidden}
+.skillQuick .qIcon{display:block;font-size:17px;line-height:20px}
+.skillQuick .qName{display:block;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skillQuick .qState{display:block;font-size:7px;color:#b5d8f1}
+.skillQuick.locked{filter:grayscale(1);opacity:.45}
+.skillQuick.cooling{border-color:#e4a15e}
+.skillQuick:disabled{cursor:default}
+#skillBar .skillQuick:nth-child(7){border-color:#d9a9ff;background:linear-gradient(145deg,#553b71,#1a1830)}
+#aimText{position:fixed;bottom:210px;right:28px;background:#0c1829ed;border:1px solid #c49a5b;padding:8px 13px;border-radius:20px;color:#f6d99e;font-size:11px;display:none;z-index:8;pointer-events:none}
+#bottomTitle{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);font-family:Cinzel,serif;font-size:9px;color:#a18b68;letter-spacing:3px}
+#toast{position:fixed;top:190px;left:50%;transform:translateX(-50%);z-index:90;opacity:0;transition:.2s;padding:10px 19px;border-radius:5px;background:linear-gradient(120deg,#111d30,#253a50,#111d30);border:1px solid #c3a164;color:#f9e0ac;font-size:12px;box-shadow:0 5px 20px #0009;pointer-events:none;white-space:nowrap}
+#death{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:18px;background:#030914ef;text-align:center}
+.deathBox{width:min(400px,100%);padding:27px 22px;background:linear-gradient(145deg,#172a42,#091321);border:1px solid #c3a16b}
+#heartCount{font-size:22px;color:#ff8198;margin:14px}
+#reviveButton{width:100%;padding:13px;background:linear-gradient(135deg,#f2d69a,#a87939);border:0;color:#172033;font-weight:800}
+#reviveButton:disabled{opacity:.35}
+#deathMessage{font-size:12px;color:#c0cada;line-height:1.8;margin:15px 0}
+#gameMenu{position:fixed;right:12px;top:110px;z-index:12;display:none;gap:6px;flex-direction:column}
+.menuBtn{padding:9px 11px;border:1px solid #d4b475;border-radius:7px;background:linear-gradient(145deg,#1b3049ed,#091321f5);color:#f8dda5;font-weight:800;font-size:10px;box-shadow:0 4px 12px #0008}
+#musicToggle{border-color:#8dc7d8;color:#bdefff}
+.gamePanel{width:min(650px,100%);max-height:88vh;overflow:auto;padding:19px}
+.panelTitle{text-align:center;color:#f3d69d;font-family:Cinzel,serif;font-size:23px;letter-spacing:2px}
+.panelSub{text-align:center;color:#9eafc2;font-size:10px;margin:7px 0 15px}
+#equipmentStats{padding:11px;background:#081321;border:1px solid #725e3d;border-radius:7px;text-align:center;color:#f1d69c;font-size:12px;margin-bottom:12px}
+#equipmentSlots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:15px}
+.slotCard{min-width:0;padding:9px 3px;background:#101f31;border:1px solid #776344;border-radius:7px;text-align:center}
+.slotIcon{font-size:23px}.slotName{font-size:9px;color:#e7d1a1;margin:4px 0}
+.slotItem{font-size:9px;color:#fff;overflow-wrap:anywhere}
+#inventoryList,#shopList,#materialList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.itemCard{padding:10px;background:linear-gradient(145deg,#1c3046,#0a1523);border:1px solid #53677e;border-radius:7px;text-align:left}
+.itemCard p{font-size:10px;color:#bdc9d7;line-height:1.6;margin:5px 0}
+.shopTier{padding:10px;background:#101f31;border:1px solid #68583e;border-radius:8px}
+.shopTier h3{font-size:13px;color:#f3d69d;margin:0 0 7px}
+.shopItem{padding:7px 0;border-top:1px solid #ffffff18}
+.shopItem span{display:block;font-size:10px;color:#d5dfeb;margin-bottom:5px}
+.quality-low{color:#aab4c0!important}.quality-mid{color:#e0e6ef!important}.quality-high{color:#65d9a0!important}.quality-best{color:#e8b9ff!important}
+#battleInfo{position:fixed;left:14px;top:120px;z-index:3;pointer-events:none;display:none;font-size:10px;line-height:2}
+.materialSellButtons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.materialSellButtons button{margin-top:0;padding:10px 5px;font-size:11px}
+.materialSellButtons .sellOne{background:linear-gradient(135deg,#9fc6dc,#426d8a);border-color:#b9e3f5;color:#071a29}
+.materialSellButtons .sellAll{background:linear-gradient(135deg,#f2d69a,#a87939);border-color:#ffe7ac;color:#182030}
+#skillList{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.skillCard{padding:12px;border:1px solid #536d88;border-radius:8px;background:linear-gradient(145deg,#1d3550,#0b1728)}
+.skillCard.locked{opacity:.55;filter:grayscale(.7)}
+.skillCard h3{font-size:13px;color:#f3d69d;margin:0 0 6px}
+.skillCard p{font-size:10px;color:#bdc9d7;line-height:1.6;margin:4px 0}
+.skillCard .skillIcon{font-size:24px;float:right}
+.skillBadge{display:inline-block;padding:3px 6px;border-radius:4px;background:#234c66;color:#aee6ff;font-size:9px}
+.skillBadge.lock{background:#454b55;color:#d3d7df}
+#skillResource{padding:10px;margin-bottom:12px;border:1px solid #426c90;background:#0c1b2e;border-radius:7px;text-align:center;color:#9bdcff;font-size:12px}
+#skillHint{text-align:center;color:#9eafc2;font-size:10px;margin-top:12px}
+@media(max-width:430px){
+ #topHUD{padding:8px;height:100px}
+ #playerPanel{width:210px;max-width:58%;height:88px;padding:7px}
+ #avatar{width:39px;height:39px;font-size:21px}
+ #playerName{font-size:10px}
+ .resource{min-width:48px;padding:5px}
+ #mapPanel{top:105px;width:105px;height:112px;right:9px}
+ #miniMap{height:72px}
+ #location{top:108px}
+ #locationName{font-size:12px}
+ #joystick{width:116px;height:116px;left:16px;bottom:23px}
+ #stick{width:51px;height:51px}
+ #attackWrap{right:18px;bottom:25px;width:91px;height:91px}
+ #attack{font-size:31px}
+ #controls{height:165px}
+ #skillBar{bottom:153px;gap:3px}
+ .skillQuick{height:48px}
+ #huntCards{grid-template-columns:1fr}
+ #equipmentSlots{grid-template-columns:repeat(3,1fr)}
+ #inventoryList,#shopList,#materialList,#skillList{grid-template-columns:1fr}
+ #gameMenu{top:105px;right:8px}
+ .menuBtn{padding:8px 9px;font-size:9px}
+}
+
+/* PREMIUM UI UPDATE */
+:root{--gold:#f1cf88;--gold2:#a97937;--panel:#0b1728;--line:#8e744d}
+body{background:#050b15}
+#screenFrame{border:1px solid #e1bd7655;box-shadow:inset 0 0 90px #000b,0 0 28px #0008}
+.panel,.gamePanel,#huntPanel,.deathBox{background:linear-gradient(145deg,#1a2c43f7 0%,#0a1424fa 55%,#080f1cfa 100%);border:1px solid #d0ad6d;box-shadow:0 24px 80px #000d,inset 0 1px #fff2;border-radius:15px}
+.panelTitle,.gameLogo{ text-shadow:0 0 22px #e9c77b55 }
+.mainButton,.actionButton,.huntCard button,.itemCard button,.shopItem button{border-radius:9px;box-shadow:0 4px 14px #0006,inset 0 1px #fff8;transition:transform .15s,filter .15s}
+.mainButton:active,.actionButton:active,.huntCard button:active,.itemCard button:active,.shopItem button:active{transform:scale(.97);filter:brightness(1.12)}
+.authTab,.closePanel,#closeHunt{border-radius:9px}
+#playerPanel{border-radius:14px;box-shadow:0 8px 25px #0008,inset 0 1px #fff2}
+.resource{border-radius:10px;box-shadow:0 4px 14px #0006}
+#gameMenu{gap:7px}
+.menuBtn{border-radius:10px!important;border:1px solid #a98a58!important;background:linear-gradient(145deg,#203750ed,#0a1424f5)!important;box-shadow:0 5px 15px #0008,inset 0 1px #fff1!important;backdrop-filter:blur(8px);transition:.15s}
+.menuBtn:active{transform:translateX(-2px);border-color:#f5d89d!important}
+.itemCard,.shopTier,.slotCard,.skillCard{border-radius:11px;box-shadow:0 5px 16px #0005,inset 0 1px #fff1}
+#skillBar{left:auto;right:18px;bottom:135px;transform:none;width:min(280px,62vw);flex-wrap:wrap;justify-content:flex-end;gap:5px;z-index:9}
+.skillQuick{height:48px;width:clamp(42px,12vw,54px);border-radius:11px;background:linear-gradient(145deg,#315b7e,#111d32);box-shadow:0 5px 15px #0009;border:1px solid #9bc9e6}
+#attackWrap{filter:drop-shadow(0 5px 12px #000b)}
+#attack{box-shadow:inset 0 2px 10px #fff3,0 0 20px #9e394a55}
+#shopTabs{display:flex;gap:8px;margin:0 0 14px}
+.shopTab{flex:1;padding:11px 7px;border:1px solid #6d829a;border-radius:9px;background:#102039;color:#c5d1df;font-weight:800}
+.shopTab.active{background:linear-gradient(135deg,#f2d69a,#a87939);color:#172033;border-color:#ffe7ac}
+#shopList{grid-template-columns:1fr}
+#shopList .shopTier{margin-bottom:2px}
+.consumableGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.consumableCard{padding:12px;background:linear-gradient(145deg,#203750,#0a1524);border:1px solid #637b92;border-radius:11px}
+.consumableCard h3{font-size:13px;color:#f3d69d;margin:0 0 6px}
+.consumableCard p{font-size:10px;color:#c4d0dd;line-height:1.6;margin:4px 0 9px}
+.consumableCard button{width:100%;padding:8px;border-radius:7px;border:1px solid #e9ce92;background:linear-gradient(135deg,#f2d69a,#a87939);font-weight:800;color:#172033;margin-top:5px}
+#guildUI{display:none;z-index:45}
+.guildStats{padding:12px;border:1px solid #8d744e;background:#0b1728;border-radius:10px;margin-bottom:12px;color:#e8d4aa;font-size:12px}
+.guildCreate{display:flex;gap:7px;margin:12px 0}
+.guildCreate input{min-width:0;flex:1;padding:11px;border-radius:8px;border:1px solid #637b92;background:#071321;color:white}
+.guildCreate button,.guildAction{padding:10px 12px;border-radius:8px;border:1px solid #e9ce92;background:linear-gradient(135deg,#f2d69a,#a87939);font-weight:800;color:#172033}
+.guildList{display:grid;gap:8px}
+.guildRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px;background:#102039;border:1px solid #526b84;border-radius:9px}
+.guildRow strong{display:block;color:#f3d69d;font-size:12px}
+.guildRow small{color:#b9c8d8;font-size:10px}
+.guildNotice{font-size:10px;color:#b8c7d7;text-align:center;margin:10px 0}
+@media(max-width:430px){#skillBar{right:10px;bottom:130px;width:min(250px,65vw);gap:3px}.skillQuick{height:45px}.consumableGrid{grid-template-columns:1fr}.guildCreate{flex-wrap:wrap}.guildCreate input{flex-basis:100%}}
+
+</style>
+</head>
+<body>
+<canvas id="game"></canvas><div id="screenFrame"></div>
+
+<div id="loading" class="overlay"><div class="loadingContent">
+<div class="logoSmall">A FANTASY ADVENTURE</div><div class="gameLogo">SWORD RPG</div><div class="divider"></div>
+<div class="loadingSub">THE WORLD OF SWORDS</div><div class="loadingTrack"><div id="loadingBar"></div></div>
+<div id="loadingPercent">0%</div><div id="loadingMessage" style="font-size:10px;color:#9eafc2;margin-top:18px">모험의 세계를 불러오는 중...</div>
+</div></div>
+
+<div id="auth" class="overlay" style="display:none"><div class="panel">
+<div class="logoSmall">A FANTASY ADVENTURE</div><div class="gameLogo">SWORD RPG</div><div class="divider"></div>
+<div style="font-size:11px;color:#aebdce">계정에 로그인하거나 새로운 모험가가 되어보세요.</div>
+<div class="authTabs"><button class="authTab active" id="loginTab" onclick="switchAuth('login')">로그인</button><button class="authTab" id="registerTab" onclick="switchAuth('register')">회원가입</button></div>
+<div class="field"><label>아이디</label><input id="username" maxlength="20" placeholder="아이디 입력"></div>
+<div class="field"><label>비밀번호</label><input id="password" type="password" maxlength="40" placeholder="비밀번호 입력"></div>
+<button class="mainButton" id="authButton" onclick="submitAuth()">로그인</button>
+<div class="authMessage" id="authMessage"></div><div class="authNote">현재 기기에 저장되는 연습용 계정입니다.</div>
+</div></div>
+
+<div id="weaponSelect" class="overlay" style="display:none;z-index:35"><div class="panel">
+<div class="logoSmall">CHOOSE YOUR WEAPON</div><div class="gameLogo" style="font-size:29px">무기 선택</div><div class="divider"></div>
+<div style="font-size:11px;color:#aebdce">모험에 사용할 무기를 선택하세요.</div>
+<div class="weaponCards">
+<button class="weaponCard" onclick="chooseWeapon('sword')"><div class="weaponIcon">⚔️</div><div class="weaponName">검사</div><p>가까운 적을 강력하게 공격하는 근접 무기</p></button>
+<button class="weaponCard" onclick="chooseWeapon('staff')"><div class="weaponIcon">🪄</div><div class="weaponName">마법사</div><p>마법 에너지를 발사하는 원거리 무기</p></button>
+</div></div></div>
+
+<div id="huntSelect" class="overlay"><div id="huntPanel">
+<div class="logoSmall" style="text-align:center">WORLD STAGE CHALLENGE</div><h2 style="font-family:Cinzel;color:#f3d69d;text-align:center">스테이지 도전</h2><div class="divider"></div>
+<div id="stageProgressText" style="text-align:center;color:#aebdce;font-size:10px;margin-bottom:15px">1-1부터 시작합니다.</div><div id="huntCards"></div>
+<button id="closeHunt" onclick="closeHuntSelect()">닫기</button>
+</div></div>
+<div id="groundSelect" class="overlay"><div id="groundPanel">
+<div class="logoSmall" style="text-align:center">WORLD HUNTING GROUNDS</div><h2 style="font-family:Cinzel;color:#f3d69d;text-align:center">일반 사냥터 선택</h2><div class="divider"></div>
+<div style="font-size:10px;color:#aebdce;text-align:center;margin-bottom:14px">스테이지 도전과 별개로 자유롭게 사냥할 수 있습니다.</div><div id="groundCards"></div>
+<button id="closeGround" class="closePanel" onclick="closeGroundSelect()">닫기</button>
+</div></div>
+<div id="stageClear" class="overlay"><div class="stageClearBox"><div class="logoSmall">STAGE CLEAR</div><div class="stageClearTitle">✦ 스테이지 클리어 ✦</div><div id="stageClearName" style="font-size:19px;color:#fff0c3;margin-top:12px">1-1</div><div id="stageClearProgress" class="stageProgress"></div><button id="stageNextButton" class="mainButton" onclick="goNextStage()">다음 스테이지</button><button class="closePanel" onclick="backToVillageFromStage()">마을로 돌아가기</button></div></div>
+
+<div id="topHUD">
+<div id="playerPanel"><div id="avatar">⚔</div><div id="playerInfo">
+<div id="playerName">ADVENTURER</div><div id="levelText">LEVEL 01 · 검사</div>
+<div class="statusLine"><span>HP</span><div class="meter"><div id="hp" class="meterFill" style="width:100%"></div></div><span id="hpText">100</span></div>
+<div class="statusLine"><span>MP</span><div class="meter"><div id="mp" class="meterFill" style="width:100%"></div></div><span id="mpText">100</span></div>
+<div class="statusLine"><span>EXP</span><div class="meter"><div id="exp" class="meterFill" style="width:0%"></div></div></div>
+</div></div>
+<div id="rightHUD">
+<div class="resource"><span class="resourceIcon">🪙</span><div><div style="font-size:7px;color:#92a3b8">GOLD</div><div id="gold" class="resourceValue">0 G</div></div></div>
+<div class="resource"><span class="resourceIcon">💎</span><div><div style="font-size:7px;color:#92a3b8">DIAMOND</div><div id="diamond" class="resourceValue">0</div></div></div>
+<div class="resource"><span class="resourceIcon">❤️</span><div><div style="font-size:7px;color:#92a3b8">HEART</div><div id="hearts" class="resourceValue">5</div></div></div>
+</div></div>
+<button id="stageChallengeButton" onclick="openHuntSelect()">⚔ 스테이지 도전</button><button id="logout" onclick="logout()">로그아웃</button>
+
+<div id="gameMenu">
+<button class="menuBtn" onclick="openEquipment()">🛡 장비</button>
+<button class="menuBtn" onclick="openShop()">🏪 상점</button>
+<button class="menuBtn" onclick="openSkills()">✨ 스킬</button>
+<button class="menuBtn" onclick="openGuild()">🛡 길드</button>
+<button class="menuBtn" onclick="dailyReward()">🎁 일일 보상</button>
+<button class="menuBtn" onclick="openEnhance()">⚒ 강화</button>
+<button class="menuBtn" onclick="openMaterials()">💰 판매소</button>
+<button class="menuBtn" id="musicToggle" onclick="toggleBGM()">🎵 음악 ON</button>
+</div>
+<div id="location"><div id="locationName">ROYAL VILLAGE</div><div id="locationSub">SAFE ZONE · BEGINNER TOWN</div><div id="locationLine"></div></div>
+<div id="battleInfo">✦ <strong id="monsterCount">0</strong> 몬스터 출현<br>⚔ <strong id="killCount">0</strong> 처치한 몬스터</div>
+<div id="mapPanel"><div id="mapTitle">WORLD MAP</div><div id="miniMap"><div id="miniMonsters"></div><div id="miniPlayer"></div></div></div>
+<div id="controls"><div id="joystick"><div id="stick"></div><div id="joystickLabel">MOVEMENT</div></div>
+<div id="attackWrap"><button id="attack">⚔</button><div id="attackCaption">ATTACK</div></div><div id="bottomTitle">SWORD RPG · ADVENTURE</div></div>
+<div id="skillBar"></div>
+<div id="aimText">⚔ 공격 방향 조준</div><div id="toast"></div>
+
+<div id="death"><div class="deathBox"><div class="logoSmall">ADVENTURE ENDED</div><div class="gameLogo" style="color:#e58b92">DEFEATED</div><div class="divider"></div>
+<div id="deathMessage">전투에서 패배했습니다.</div><div id="heartCount">❤️ 5</div><button id="reviveButton" onclick="respawn()">하트 1개 사용하고 부활</button>
+<div style="font-size:10px;color:#8392a5;margin-top:14px">부활하면 하트 1개가 차감됩니다.</div></div></div>
+
+<div id="equipmentUI" class="overlay"><div class="gamePanel">
+<div class="panelTitle">EQUIPMENT</div><div class="panelSub">장비를 장착하여 캐릭터를 강화하세요.</div>
+<div id="equipmentStats"></div><div id="equipmentSlots"></div><div class="panelSub">보유 장비</div><div id="inventoryList"></div>
+<button class="closePanel" onclick="closePanels()">닫기</button>
+</div></div>
+
+<div id="shopUI" class="overlay"><div class="gamePanel">
+<div class="panelTitle">ROYAL SHOP</div><div class="panelSub">장비는 상점 1, 회복 아이템과 보호 주문서는 상점 2에서 구매하세요.</div>
+<div id="shopTabs"><button class="shopTab active" id="shopTab1" onclick="switchShop(1)">상점 1 · 장비</button><button class="shopTab" id="shopTab2" onclick="switchShop(2)">상점 2 · 소비 아이템</button></div>
+<div id="shopList"></div><div id="shopConsumables" style="display:none"></div><button class="closePanel" onclick="closePanels()">닫기</button>
+</div></div>
+
+<div id="enhanceUI" class="overlay"><div class="gamePanel">
+<div class="panelTitle">WEAPON ENHANCE</div><div class="panelSub">장착 중인 무기를 강화합니다.</div>
+<div id="enhanceInfo" class="itemCard"></div>
+<div id="enhanceChance" style="text-align:center;color:#f3d69d;margin:12px 0;font-size:13px"></div>
+<div id="enhanceCost" style="text-align:center;color:#d5dfeb;font-size:12px"></div>
+<label style="display:flex;align-items:center;justify-content:center;gap:9px;margin:17px;color:#f3d69d;font-size:12px">
+<input type="checkbox" id="useProtection"> 보호 주문서 사용 (보유 <span id="scrollCount">0</span>개)
+</label>
+<button class="actionButton" onclick="enhanceWeapon()">강화 시도</button>
+<button class="closePanel" onclick="closePanels()">닫기</button>
+</div></div>
+
+<div id="materialUI" class="overlay"><div class="gamePanel">
+<div class="panelTitle">MATERIAL MARKET</div>
+<div class="panelSub">판매할 재료를 확인한 뒤 원하는 방식으로 판매하세요.</div>
+<div id="materialList"></div>
+<button class="closePanel" onclick="closePanels()">닫기</button>
+</div></div>
+
+<div id="skillUI" class="overlay"><div class="gamePanel">
+<div class="panelTitle">SKILL BOOK</div>
+<div class="panelSub">레벨을 달성하면 스킬을 자동으로 습득합니다.</div>
+<div id="skillResource">MP 100 / 100</div>
+<div id="skillList"></div>
+<div id="skillHint">스킬은 전투 중 화면 아래의 스킬 버튼으로 사용할 수 있습니다.</div>
+<button class="closePanel" onclick="closePanels()">닫기</button>
+</div></div>
+
+<div id="guildUI" class="overlay"><div class="gamePanel">
+<div class="panelTitle">GUILD HALL</div><div class="panelSub">모험가들과 함께 길드를 만들고 활동하세요.</div>
+<div id="guildContent"></div><button class="closePanel" onclick="closePanels()">닫기</button>
+</div></div>
+
+<script>
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+let W=innerWidth,H=innerHeight,dpr=1;
+function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener("resize",resize);resize();
+
+const WORLD={w:1800,h:1300},USERS_KEY="swordRPG_accounts_v1";
+const WEAPONS={sword:{name:"검사",icon:"⚔️",reach:62,damage:20},staff:{name:"마법사",icon:"🪄",reach:300,damage:20}};
+const SKILL_LEVELS=[3,10,20,30,50,75,100];
+const SKILL_DATA={
+ sword:[
+  {id:"s1",name:"검기",icon:"🌙",desc:"전방으로 검기를 날려 적을 공격합니다.",mp:12,cd:3,power:2.0,range:210,radius:35,color:"#b9e7ff",type:"line"},
+  {id:"s2",name:"회전 베기",icon:"🌀",desc:"주변의 적을 한꺼번에 베어냅니다.",mp:18,cd:5,power:1.7,range:115,radius:115,color:"#ffe19b",type:"area"},
+  {id:"s3",name:"강력한 일격",icon:"💥",desc:"가까운 적에게 강력한 일격을 가합니다.",mp:22,cd:6,power:3.2,range:100,radius:38,color:"#ffb36c",type:"strike"},
+  {id:"s4",name:"돌진 베기",icon:"⚡",desc:"전방으로 돌진하며 경로의 적을 공격합니다.",mp:28,cd:8,power:2.6,range:210,radius:65,color:"#fff0a5",type:"dash"},
+  {id:"s5",name:"폭풍 검격",icon:"🌪️",desc:"넓은 범위에 연속 검격을 퍼붓습니다.",mp:38,cd:11,power:3.1,range:165,radius:165,color:"#a8dfff",type:"area"},
+  {id:"s6",name:"천둥의 검",icon:"🌩️",desc:"번개가 깃든 검으로 주변 적을 타격합니다.",mp:52,cd:15,power:4.2,range:230,radius:230,color:"#d8baff",type:"area"},
+  {id:"s7",name:"신화의 참격",icon:"👑",desc:"전설적인 힘으로 광범위한 적을 베어냅니다.",mp:75,cd:25,power:7,range:310,radius:310,color:"#ffe7a3",type:"area"}
+ ],
+ staff:[
+  {id:"m1",name:"파이어볼",icon:"🔥",desc:"불타는 구체를 발사합니다.",mp:12,cd:3,power:2.1,range:300,radius:65,color:"#ff9855",type:"line"},
+  {id:"m2",name:"아이스 스톰",icon:"❄️",desc:"주변에 얼음 폭풍을 일으킵니다.",mp:20,cd:6,power:1.8,range:180,radius:180,color:"#9beaff",type:"area"},
+  {id:"m3",name:"라이트닝",icon:"⚡",desc:"전방의 적에게 번개를 내리칩니다.",mp:24,cd:7,power:3.2,range:300,radius:90,color:"#e8d7ff",type:"line"},
+  {id:"m4",name:"메테오",icon:"☄️",desc:"거대한 운석을 떨어뜨립니다.",mp:32,cd:10,power:3.3,range:250,radius:125,color:"#ff956b",type:"area"},
+  {id:"m5",name:"블리자드",icon:"🌨️",desc:"광범위한 지역에 눈보라를 일으킵니다.",mp:42,cd:13,power:3.2,range:270,radius:270,color:"#a4e9ff",type:"area"},
+  {id:"m6",name:"아케인 버스트",icon:"🔮",desc:"마력 폭발로 주변의 적을 공격합니다.",mp:55,cd:16,power:4.5,range:260,radius:260,color:"#d7a6ff",type:"area"},
+  {id:"m7",name:"종말의 마법",icon:"🌌",desc:"강력한 마력으로 넓은 범위를 초토화합니다.",mp:80,cd:27,power:7.5,range:360,radius:360,color:"#f1d2ff",type:"area"}
+ ]
+};
+const HUNTING_GROUNDS=[
+{id:"beginner",name:"초보자의 숲",level:"Lv.1~5",min:1,sub:"BEGINNER FOREST",bg:"#426b4d",monsters:[{name:"슬라임",hp:45,attack:7,speed:48,color:"#66cf86",exp:25,size:27},{name:"고블린",hp:65,attack:10,speed:65,color:"#a9a35b",exp:35,size:29},{name:"숲 멧돼지",hp:85,attack:12,speed:78,color:"#a76e49",exp:45,size:32}]},
+{id:"shadow",name:"그림자 숲",level:"Lv.5~15",min:5,sub:"SHADOW FOREST",bg:"#263d39",monsters:[{name:"다크 울프",hp:120,attack:15,speed:92,color:"#77658e",exp:60,size:31},{name:"그림자 고블린",hp:145,attack:18,speed:72,color:"#596b53",exp:70,size:32},{name:"독버섯",hp:175,attack:21,speed:42,color:"#a15c91",exp:85,size:34}]},
+{id:"ruins",name:"잊혀진 폐허",level:"Lv.15~25",min:15,sub:"FORGOTTEN RUINS",bg:"#62584c",monsters:[{name:"해골 병사",hp:240,attack:26,speed:60,color:"#c4c0a8",exp:110,size:31},{name:"망령",hp:210,attack:30,speed:75,color:"#82a9b4",exp:125,size:33},{name:"저주받은 기사",hp:340,attack:35,speed:48,color:"#655d70",exp:150,size:37}]},
+{id:"snow",name:"얼어붙은 설원",level:"Lv.25~40",min:25,sub:"FROZEN SNOWFIELD",bg:"#577d91",monsters:[{name:"아이스 울프",hp:420,attack:42,speed:95,color:"#9bd9ed",exp:180,size:32},{name:"설인",hp:580,attack:48,speed:43,color:"#d9e6e9",exp:220,size:39},{name:"얼음 정령",hp:460,attack:55,speed:68,color:"#66c9e8",exp:240,size:34}]},
+{id:"fire",name:"화염 협곡",level:"Lv.40~60",min:40,sub:"FLAME CANYON",bg:"#704332",monsters:[{name:"화염 정령",hp:750,attack:68,speed:72,color:"#f18b45",exp:300,size:34},{name:"용암 골렘",hp:1100,attack:75,speed:35,color:"#b85b3e",exp:360,size:42},{name:"불꽃 와이번",hp:900,attack:88,speed:105,color:"#db5948",exp:390,size:37}]},
+{id:"dragon",name:"고대 용의 둥지",level:"Lv.60~80",min:60,sub:"ANCIENT DRAGON NEST",bg:"#49374c",monsters:[{name:"드래곤 전사",hp:1450,attack:105,speed:75,color:"#9b6b9d",exp:480,size:37},{name:"고대 드래곤",hp:2200,attack:125,speed:60,color:"#bb554c",exp:650,size:44},{name:"어둠의 드래곤",hp:1900,attack:145,speed:88,color:"#554568",exp:700,size:42}]}
+];
+const MATERIALS={
+"슬라임":{name:"슬라임 젤리",price:8,chance:35},"고블린":{name:"고블린 이빨",price:12,chance:32},"숲 멧돼지":{name:"멧돼지 가죽",price:16,chance:30},
+"다크 울프":{name:"늑대 송곳니",price:25,chance:30},"그림자 고블린":{name:"그림자 부적",price:30,chance:28},"독버섯":{name:"독버섯 포자",price:35,chance:30},
+"해골 병사":{name:"낡은 뼈",price:45,chance:30},"망령":{name:"망령의 정수",price:55,chance:25},"저주받은 기사":{name:"저주받은 갑옷 조각",price:70,chance:25},
+"아이스 울프":{name:"얼음 송곳니",price:90,chance:28},"설인":{name:"설인의 털",price:110,chance:25},"얼음 정령":{name:"얼음 결정",price:125,chance:25},
+"화염 정령":{name:"불꽃 핵",price:160,chance:25},"용암 골렘":{name:"용암 파편",price:190,chance:22},"불꽃 와이번":{name:"와이번 비늘",price:220,chance:22},
+"드래곤 전사":{name:"용의 비늘",price:300,chance:20},"고대 드래곤":{name:"고대 용의 심장",price:500,chance:15},"어둠의 드래곤":{name:"어둠의 용핵",price:700,chance:12}
+};
+const PORTALS={village:{x:900,y:1030},hunt:{x:900,y:170}},HUNT_RETURN_DISTANCE=35;
+const SLOTS={weapon:{name:"무기",icon:"⚔️"},helmet:{name:"헬멧",icon:"🪖"},chest:{name:"흉갑",icon:"🦺"},leggings:{name:"레깅스",icon:"🥾"},boots:{name:"부츠",icon:"👢"}};
+const TIERS=[
+{id:"worn",name:"낡은",price:100,atk:5,def:2},{id:"wood",name:"나무",price:300,atk:10,def:4},
+{id:"stone",name:"돌",price:1000,atk:18,def:7},{id:"bronze",name:"청동",price:2500,atk:28,def:11},
+{id:"iron",name:"철",price:6000,atk:42,def:16},{id:"diamond",name:"다이아몬드",price:15000,atk:65,def:24},
+{id:"infinite",name:"무한",price:50000,atk:100,def:38}
+];
+const QUALITIES=[
+{name:"하",mult:.75,className:"quality-low"},{name:"중",mult:1,className:"quality-mid"},
+{name:"상",mult:1.25,className:"quality-high"},{name:"최상",mult:1.5,className:"quality-best"}
+];
+const DROP_RATES={
+beginner:{worn:1,wood:.5,stone:.1},shadow:{worn:3,wood:1.5,stone:.5,bronze:.2,iron:.05},
+ruins:{worn:10,wood:4,stone:1.5,bronze:.75,iron:.25,diamond:.05},
+snow:{stone:3,bronze:1,iron:1,diamond:.3},fire:{bronze:2,iron:2,diamond:.5},dragon:{diamond:1}
+};
+
+let zone="village",currentGround=HUNTING_GROUNDS[0],currentUser=null,authMode="login",pendingWeaponUser=null;
+let highestStage=1,currentStage=1,stageKills=0,isStageChallenge=false;const STAGE_KILLS_REQUIRED=10;
+let p={x:900,y:520,hp:100,maxHp:100,mp:100,maxMp:100,level:1,exp:0,gold:0,diamond:0,hearts:5,attack:20,speed:230,weapon:"sword",faceX:0,faceY:1,invincible:0};
+let inventory=[],equipment={weapon:null,helmet:null,chest:null,leggings:null,boots:null};
+let materials=[],protectionScrolls=0,dailyRewardDate="";
+let consumables={hpS:0,hpM:0,hpL:0,mpS:0,mpM:0,mpL:0},shopPage=1;
+const GUILDS_KEY="swordRPG_guilds_v1",GUILD_CAP=30;
+let monsters=[],particles=[],camera={x:0,y:0},running=false,last=0,spawnTimer=0,killCount=0,attackCooldown=0,ambientTime=0;
+let skillCooldowns={},skillEffects=[],unlockedSkills=[];
+let joyX=0,joyY=0,joyActive=false,aiming=false,aimX=1,aimY=0,aimPointer=null,aimStartX=0,aimStartY=0,swordSwing=null;
+const REGEN_DELAY=5,REGEN_RATE=.005;let lastDamageTime=-Infinity;
+const joystick=document.getElementById("joystick"),stick=document.getElementById("stick"),attackBtn=document.getElementById("attack");
+
+function getWeaponType(){return p.weapon==="staff"?"staff":"sword"}
+function getSkills(){return SKILL_DATA[getWeaponType()]}
+function getSkillLevel(skill){return SKILL_LEVELS[getSkills().indexOf(skill)]}
+function learned(skill){return p.level>=getSkillLevel(skill)}
+function weaponItemName(item){const t=TIERS.find(v=>v.id===item.tierId);return (t?.id==="infinite"?"무한의":t?.name||"알 수 없는")+(item.weaponType==="staff"?" 지팡이":" 검")}
+function itemName(item){return item.slot==="weapon"?weaponItemName(item):(TIERS.find(t=>t.id===item.tierId)?.name||"알 수 없는")+" "+(SLOTS[item.slot]?.name||"장비")}
+function makeItem(tierId,slot,weaponType){
+ const t=TIERS.find(v=>v.id===tierId);if(!t||!SLOTS[slot])return null;
+ const q=QUALITIES[Math.floor(Math.random()*QUALITIES.length)];
+ return {id:"item_"+Date.now()+"_"+Math.random().toString(36).slice(2,9),tierId,slot,weaponType:slot==="weapon"?(weaponType||getWeaponType()):null,quality:q.name,mult:q.mult,attack:slot==="weapon"?t.atk:0,defense:slot==="weapon"?0:t.def,enhance:0};
+}
+function qualityInfo(item){return QUALITIES.find(q=>q.name===item.quality)||QUALITIES[1]}
+function getTotalAttack(){const w=equipment.weapon;return Math.round(p.attack+(w?w.attack*w.mult*Math.pow(1.2,w.enhance||0):0))}
+function getTotalDefense(){return Math.round(Object.values(equipment).reduce((s,i)=>s+(i&&i.slot!=="weapon"?i.defense*i.mult:0),0))}
+function ensureEquipment(data){
+ inventory=Array.isArray(data.inventory)?data.inventory:[];
+ equipment=data.equipment&&typeof data.equipment==="object"?data.equipment:{};
+ for(const slot of Object.keys(SLOTS))if(!equipment[slot])equipment[slot]=null;
+ const type=data.weapon==="staff"?"staff":"sword";
+ inventory=inventory.filter(item=>{
+  if(!item||!SLOTS[item.slot]||!TIERS.some(t=>t.id===item.tierId))return false;
+  if(item.slot==="weapon"){item.weaponType=item.weaponType||type;if(item.weaponType!==type)return false}
+  const q=QUALITIES.find(v=>v.name===item.quality)||QUALITIES[1],t=TIERS.find(v=>v.id===item.tierId);
+  item.mult=q.mult;item.attack=item.slot==="weapon"?t.atk:0;item.defense=item.slot==="weapon"?0:t.def;
+  item.enhance=Math.max(0,Number(item.enhance)||0);return true;
+ });
+ for(const slot of Object.keys(SLOTS)){
+  const item=equipment[slot];if(!item)continue;
+  item.slot=slot;item.enhance=Math.max(0,Number(item.enhance)||0);
+  if(slot==="weapon"){item.weaponType=item.weaponType||type;if(item.weaponType!==type)equipment.weapon=null}
+ }
+ materials=Array.isArray(data.materials)?data.materials:[];
+ protectionScrolls=Math.max(0,Number(data.protectionScrolls)||0);
+ dailyRewardDate=data.dailyRewardDate||"";
+ consumables={hpS:0,hpM:0,hpL:0,mpS:0,mpM:0,mpL:0,...(data.consumables||{})};
+}
+function saveEquipmentData(){return {inventory,equipment,materials,protectionScrolls,dailyRewardDate,consumables}}
+function getUsers(){try{return JSON.parse(localStorage.getItem(USERS_KEY))||{}}catch(e){return{}}}
+function saveUsers(users){localStorage.setItem(USERS_KEY,JSON.stringify(users))}
+function save(){
+ if(!currentUser)return;
+ const users=getUsers();if(!users[currentUser])return;
+ users[currentUser].data={...(users[currentUser].data||{}),hp:p.hp,maxHp:p.maxHp,mp:p.mp,maxMp:p.maxMp,level:p.level,exp:p.exp,gold:p.gold,diamond:p.diamond,hearts:p.hearts,attack:p.attack,speed:p.speed,weapon:p.weapon,killCount,highestStage,currentStage,...saveEquipmentData(),unlockedSkills};
+ saveUsers(users);
+}
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,2100)}
+function switchAuth(mode){
+ authMode=mode;document.getElementById("loginTab").classList.toggle("active",mode==="login");document.getElementById("registerTab").classList.toggle("active",mode==="register");
+ document.getElementById("authButton").textContent=mode==="login"?"로그인":"회원가입";document.getElementById("authMessage").textContent="";document.getElementById("password").value="";
+}
+function submitAuth(){
+ const username=document.getElementById("username").value.trim(),password=document.getElementById("password").value,msg=document.getElementById("authMessage");
+ if(!/^[a-zA-Z0-9가-힣_]{2,20}$/.test(username)){msg.textContent="아이디는 2~20자의 한글, 영문, 숫자, _만 사용할 수 있습니다.";return}
+ if(password.length<4||password.length>40){msg.textContent="비밀번호는 4~40자로 입력해 주세요.";return}
+ const users=getUsers();
+ if(authMode==="register"){
+  if(users[username]){msg.textContent="이미 사용 중인 아이디입니다.";return}
+  users[username]={password,data:{level:1,exp:0,gold:0,diamond:0,hearts:5,hp:100,maxHp:100,mp:100,maxMp:100,attack:20,killCount:0,weapon:null,inventory:[],equipment:{},unlockedSkills:[]}};
+  saveUsers(users);showWeaponSelect(username);return;
+ }
+ if(!users[username]||users[username].password!==password){msg.textContent="아이디 또는 비밀번호가 올바르지 않습니다.";return}
+ const data=users[username].data||{};if(!WEAPONS[data.weapon]){showWeaponSelect(username);return}
+ enterGame(username,data);toast("로그인 성공!");
+}
+function showWeaponSelect(username){pendingWeaponUser=username;document.getElementById("auth").style.display="none";document.getElementById("weaponSelect").style.display="flex"}
+function chooseWeapon(key){
+ if(!pendingWeaponUser||!WEAPONS[key])return;
+ const users=getUsers(),account=users[pendingWeaponUser];if(!account)return;
+ if(!account.data)account.data={};const d=account.data;d.weapon=key;
+ for(const [k,v] of Object.entries({maxHp:100,hp:100,maxMp:100,mp:100,attack:20,speed:230,level:1,exp:0,gold:0,diamond:0,hearts:5,killCount:0}))if(!Number.isFinite(d[k]))d[k]=v;
+ d.inventory=Array.isArray(d.inventory)?d.inventory:[];d.equipment=d.equipment||{};
+ if(!d.starterGranted){d.equipment.weapon=makeItem("worn","weapon",key);d.starterGranted=true}
+ d.unlockedSkills=Array.isArray(d.unlockedSkills)?d.unlockedSkills:[];
+ saveUsers(users);const name=pendingWeaponUser;pendingWeaponUser=null;
+ document.getElementById("weaponSelect").style.display="none";enterGame(name,d);toast(key==="sword"?"검사 선택 완료!":"마법사 선택 완료!");
+}
+function enterGame(username,data){
+ currentUser=username;const weapon=WEAPONS[data.weapon]?data.weapon:"sword";
+ p={x:900,y:520,hp:data.hp??100,maxHp:data.maxHp??100,mp:data.mp??data.maxMp??100,maxMp:data.maxMp??100,level:data.level??1,exp:data.exp??0,gold:data.gold??0,diamond:data.diamond??0,hearts:data.hearts??5,attack:data.attack??20,speed:data.speed??230,weapon,faceX:0,faceY:1,invincible:1.5};
+ ensureEquipment(data);
+ if(!equipment.weapon){equipment.weapon=makeItem("worn","weapon",weapon)}
+ unlockedSkills=Array.isArray(data.unlockedSkills)?data.unlockedSkills:[];
+ skillCooldowns={};skillEffects=[];syncSkillUnlocks(false);
+ killCount=data.killCount||0;highestStage=Math.max(1,Math.min(60,Number(data.highestStage)||1));currentStage=Math.max(1,Math.min(highestStage,Number(data.currentStage)||1));stageKills=0;zone="village";currentGround=HUNTING_GROUNDS[0];monsters=[];particles=[];spawnTimer=0;lastDamageTime=-Infinity;
+ document.getElementById("auth").style.display="none";document.getElementById("weaponSelect").style.display="none";
+ ["topHUD","location","mapPanel","controls","logout","gameMenu","skillBar"].forEach(id=>document.getElementById(id).style.display=id==="topHUD"||id==="gameMenu"?"flex":"block");document.getElementById("stageChallengeButton").style.display="block";
+ updateWeaponUI();updateSkillBar();updateLocation();running=true;last=0;updateHUD();save();startBGM("village");requestAnimationFrame(loop);
+}
+function logout(){if(!confirm("로그아웃할까요?"))return;save();stopBGM();running=false;currentUser=null;resetJoystick();closePanels();["topHUD","location","mapPanel","controls","logout","battleInfo","gameMenu","skillBar","stageChallengeButton"].forEach(id=>document.getElementById(id).style.display="none");document.getElementById("death").style.display="none";document.getElementById("stageClear").style.display="none";document.getElementById("groundSelect").style.display="none";document.getElementById("auth").style.display="flex";document.getElementById("username").value="";document.getElementById("password").value="";switchAuth("login")}
+function updateWeaponUI(){document.getElementById("avatar").textContent=WEAPONS[p.weapon].icon;document.getElementById("attack").textContent=p.weapon==="staff"?"✦":"⚔";document.getElementById("attackCaption").textContent=p.weapon==="staff"?"MAGIC":"ATTACK";document.getElementById("aimText").textContent=p.weapon==="staff"?"✦ 마법 방향 조준":"⚔ 공격 방향 조준"}
+function updateHUD(){
+ document.getElementById("levelText").textContent="LEVEL "+String(p.level).padStart(2,"0")+" · "+WEAPONS[p.weapon].name;
+ document.getElementById("hpText").textContent=Math.ceil(p.hp);document.getElementById("hp").style.width=Math.max(0,p.hp/p.maxHp*100)+"%";
+ document.getElementById("mpText").textContent=Math.ceil(p.mp);document.getElementById("mp").style.width=Math.max(0,p.mp/p.maxMp*100)+"%";
+ document.getElementById("exp").style.width=p.exp/(p.level*100)*100+"%";document.getElementById("gold").textContent=p.gold.toLocaleString()+" G";
+ document.getElementById("diamond").textContent=p.diamond.toLocaleString();document.getElementById("hearts").textContent=p.hearts;
+ document.getElementById("monsterCount").textContent=monsters.length;document.getElementById("killCount").textContent=killCount;
+}
+function syncSkillUnlocks(show=true){
+ const skills=getSkills();let newly=[];
+ skills.forEach((s,i)=>{
+  if(p.level>=SKILL_LEVELS[i]&&!unlockedSkills.includes(s.id)){
+   unlockedSkills.push(s.id);newly.push(s);
+  }
+ });
+ if(newly.length){
+  updateSkillBar();if(show)newly.forEach((s,i)=>setTimeout(()=>toast("✨ 스킬 습득! "+s.name),i*1500));
+  save();
+ }
+}
+function gainExp(n){
+ p.exp+=n;
+ while(p.exp>=p.level*100){
+  p.exp-=p.level*100;p.level++;p.maxHp+=15;p.maxMp+=10;p.attack+=3;p.hp=p.maxHp;p.mp=p.maxMp;
+  toast("✦ LEVEL UP · LEVEL "+p.level);
+ }
+ syncSkillUnlocks(true);updateHUD();updateSkillBar();save();
+}
+function getKoreaDate(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const o={};parts.forEach(v=>o[v.type]=v.value);return `${o.year}-${o.month}-${o.day}`}
+function dailyReward(){
+ if(!currentUser)return;const today=getKoreaDate();
+ if(dailyRewardDate===today){toast("오늘의 일일 보상은 이미 받았습니다!");return}
+ const amount=50+Math.floor(Math.random()*51);p.gold+=amount;dailyRewardDate=today;
+ updateHUD();save();toast("🎁 일일 보상 획득! +"+amount+" G");
+}
+function getEnhanceChance(level){
+ if(level<=3)return 70;if(level<=5)return 50;if(level<=7)return 35;
+ if(level<=9)return 20;if(level<=11)return 10;if(level<=14)return 5;
+ if(level<=17)return 3;if(level<=20)return 1;return .5;
+}
+function openEnhance(){
+ if(!equipment.weapon){toast("장착 중인 무기가 없습니다.");return}
+ renderEnhance();document.getElementById("enhanceUI").style.display="flex";
+}
+function renderEnhance(){
+ const w=equipment.weapon;if(!w)return;
+ const next=(w.enhance||0)+1,chance=getEnhanceChance(next),cost=50*next;
+ document.getElementById("enhanceInfo").innerHTML=`<strong>${weaponItemName(w)} +${w.enhance||0}</strong><p>품질: ${w.quality}급<br>기본 공격력: ${w.attack}<br>강화 적용 공격력: ${(w.attack*w.mult*Math.pow(1.2,w.enhance||0)).toFixed(1)}<br>현재 총 공격력: ${getTotalAttack()}</p>`;
+ document.getElementById("enhanceChance").textContent=`다음 강화 성공 확률: ${chance}%`;
+ document.getElementById("enhanceCost").textContent=`강화 비용: ${cost.toLocaleString()} G`;
+ document.getElementById("scrollCount").textContent=protectionScrolls;document.getElementById("useProtection").checked=false;
+}
+function enhanceWeapon(){
+ const w=equipment.weapon;if(!w)return;
+ const next=(w.enhance||0)+1,cost=50*next,chance=getEnhanceChance(next),protect=document.getElementById("useProtection").checked;
+ if(p.gold<cost){toast("골드가 부족합니다!");return}
+ if(protect&&protectionScrolls<=0){toast("보호 주문서가 없습니다.");return}
+ p.gold-=cost;const success=Math.random()*100<chance;
+ if(success){w.enhance=next;toast("✨ 강화 성공! +"+next+" 강화")}
+ else{if(protect){protectionScrolls--;toast("강화 실패! 보호 주문서가 강화 단계를 지켰습니다.")}else{w.enhance=Math.max(0,(w.enhance||0)-1);toast("강화 실패! 강화 단계가 1 하락했습니다.")}}
+ updateHUD();save();renderEnhance();
+}
+function openEquipment(){renderEquipment();document.getElementById("equipmentUI").style.display="flex"}
+function openShop(){shopPage=1;renderShop();document.getElementById("shopUI").style.display="flex"}
+function openMaterials(){renderMaterials();document.getElementById("materialUI").style.display="flex"}
+function closePanels(){["equipmentUI","shopUI","enhanceUI","materialUI","skillUI","guildUI"].forEach(id=>document.getElementById(id).style.display="none")}
+function openSkills(){renderSkills();document.getElementById("skillUI").style.display="flex"}
+function renderSkills(){
+ document.getElementById("skillResource").textContent=`MP ${Math.floor(p.mp)} / ${p.maxMp}`;
+ const list=document.getElementById("skillList");list.innerHTML="";
+ getSkills().forEach((s,i)=>{
+  const level=SKILL_LEVELS[i],ok=p.level>=level,cd=skillCooldowns[s.id]||0;
+  const card=document.createElement("div");card.className="skillCard"+(ok?"":" locked");
+  card.innerHTML=`<span class="skillIcon">${s.icon}</span><h3>${s.name}</h3><p>${s.desc}</p><p>습득 레벨: Lv.${level}<br>MP 소모: ${s.mp}<br>쿨타임: ${s.cd}초<br>공격 배율: x${s.power}</p><span class="skillBadge ${ok?"":"lock"}">${ok?"습득 완료":"🔒 잠김"}</span>`;
+  list.appendChild(card);
+ });
+}
+function updateSkillBar(){
+ const bar=document.getElementById("skillBar");if(!bar)return;bar.innerHTML="";
+ getSkills().forEach((s,i)=>{
+  const ok=p.level>=SKILL_LEVELS[i],cd=skillCooldowns[s.id]||0;
+  const b=document.createElement("button");b.className="skillQuick"+(!ok?" locked":"")+(cd>0?" cooling":"");
+  b.disabled=!ok;b.innerHTML=`<span class="qIcon">${s.icon}</span><span class="qName">${s.name}</span><span class="qState">${!ok?"Lv."+SKILL_LEVELS[i]:cd>0?cd.toFixed(1)+"s":"MP "+s.mp}</span>`;
+  b.onclick=()=>castSkill(i);bar.appendChild(b);
+ });
+}
+function castSkill(index){
+ if(!running||zone!=="hunt") {toast("사냥터에서만 스킬을 사용할 수 있습니다.");return}
+ const s=getSkills()[index];if(!s)return;
+ if(p.level<SKILL_LEVELS[index]){toast("아직 습득할 수 없는 스킬입니다.");return}
+ const cd=skillCooldowns[s.id]||0;if(cd>0){toast("스킬 재사용 대기시간입니다.");return}
+ if(p.mp<s.mp){toast("MP가 부족합니다!");return}
+ p.mp-=s.mp;skillCooldowns[s.id]=s.cd;
+ const angle=Math.atan2(p.faceY,p.faceX),dx=Math.cos(angle),dy=Math.sin(angle);
+ let targets=[];
+ monsters.slice().forEach(m=>{
+  const mx=m.x-p.x,my=m.y-p.y,d=Math.hypot(mx,my);
+  let hit=false;
+  if(s.type==="area")hit=d<=s.radius+m.size;
+  else if(s.type==="line"){
+   const forward=mx*dx+my*dy,side=Math.abs(mx*dy-my*dx);
+   hit=forward>0&&forward<=s.range&&side<Math.max(38,s.radius);
+  }else if(s.type==="strike")hit=d<=s.range+m.size;
+  else if(s.type==="dash"){
+   const forward=mx*dx+my*dy,side=Math.abs(mx*dy-my*dx);
+   hit=forward>-25&&forward<s.range&&side<55;
+  }
+  if(hit)targets.push(m);
+ });
+ if(s.type==="dash"){p.x=Math.max(45,Math.min(WORLD.w-45,p.x+dx*95));p.y=Math.max(45,Math.min(WORLD.h-45,p.y+dy*95))}
+ const damage=Math.round(getTotalAttack()*s.power);
+ targets.forEach(m=>{m.hp-=damage;makeParticles(m.x,m.y,s.color);if(m.hp<=0)killMonster(m)});
+ skillEffects.push({x:p.x,y:p.y,angle,range:s.range,radius:s.radius,color:s.color,life:.65,maxLife:.65,type:s.type,name:s.name});
+ playSFX("skill");if(targets.length)playSFX("hit");
+ toast(`${s.icon} ${s.name} 발동! ${targets.length}마리 적중 · ${damage} 피해`);
+ updateHUD();updateSkillBar();save();
+ if(document.getElementById("skillUI").style.display==="flex")renderSkills();
+}
+function renderEquipment(){
+ document.getElementById("equipmentStats").textContent="공격력 "+getTotalAttack()+" · 방어력 "+getTotalDefense();
+ const slots=document.getElementById("equipmentSlots");slots.innerHTML="";
+ for(const [key,s] of Object.entries(SLOTS)){const item=equipment[key],card=document.createElement("div");card.className="slotCard";card.innerHTML=`<div class="slotIcon">${s.icon}</div><div class="slotName">${s.name}</div><div class="slotItem">${item?itemName(item)+(key==="weapon"?" +"+item.enhance:"")+"<br>"+item.quality+"급":"비어 있음"}</div>`;slots.appendChild(card)}
+ const list=document.getElementById("inventoryList");list.innerHTML="";
+ if(!inventory.length){list.innerHTML='<div style="grid-column:1/-1;text-align:center;color:#91a2b5;padding:20px">보유한 장비가 없습니다.</div>';return}
+ inventory.forEach(item=>{
+  const card=document.createElement("div");card.className="itemCard";const q=qualityInfo(item);
+  const stat=item.slot==="weapon"?"공격력 +"+(item.attack*item.mult).toFixed(1):"방어력 +"+(item.defense*item.mult).toFixed(1);
+  card.innerHTML=`<strong>${itemName(item)}</strong><p><span class="${q.className}">${item.quality}급 품질</span><br>${stat}${item.slot==="weapon"?"<br>강화 +"+item.enhance:""}</p><button>장착하기</button>`;
+  card.querySelector("button").onclick=()=>equipItem(item.id);list.appendChild(card);
+ });
+}
+function equipItem(id){
+ const index=inventory.findIndex(i=>i.id===id);if(index<0)return;const item=inventory[index];
+ if(item.slot==="weapon"&&item.weaponType!==getWeaponType()){toast("현재 직업과 맞지 않는 무기입니다.");return}
+ const old=equipment[item.slot];equipment[item.slot]=item;inventory.splice(index,1);if(old)inventory.push(old);
+ updateHUD();save();renderEquipment();toast(itemName(item)+" 장착 완료!");
+}
+function switchShop(page){
+ shopPage=page;document.getElementById("shopTab1").classList.toggle("active",page===1);document.getElementById("shopTab2").classList.toggle("active",page===2);
+ document.getElementById("shopList").style.display=page===1?"grid":"none";document.getElementById("shopConsumables").style.display=page===2?"block":"none";
+ if(page===2)renderConsumableShop();
+}
+function renderShop(){
+ const list=document.getElementById("shopList");list.innerHTML="";
+ TIERS.forEach(tier=>{
+  const box=document.createElement("div");box.className="shopTier";box.innerHTML=`<h3>${tier.name} 장비 · ${tier.price.toLocaleString()} G</h3>`;
+  const rows=[["weapon","⚔️ "+tier.name+(p.weapon==="staff"?" 지팡이":" 검")],...Object.entries(SLOTS).filter(([s])=>s!=="weapon").map(([s,v])=>[s,v.icon+" "+tier.name+" "+v.name])];
+  rows.forEach(([slot,label])=>{const row=document.createElement("div");row.className="shopItem";row.innerHTML=`<span>${label} · ${tier.price.toLocaleString()} G</span><button>구매하기</button>`;row.querySelector("button").onclick=()=>buyItem(tier.id,slot);box.appendChild(row)});
+  list.appendChild(box);
+ });
+ switchShop(shopPage);
+}
+const CONSUMABLE_DATA={
+ hpS:{name:"소형 HP 포션",icon:"❤️",desc:"HP 30 회복",price:50,type:"hp",value:30},hpM:{name:"중형 HP 포션",icon:"💖",desc:"HP 80 회복",price:120,type:"hp",value:80},hpL:{name:"대형 HP 포션",icon:"💗",desc:"HP 180 회복",price:250,type:"hp",value:180},
+ mpS:{name:"소형 MP 포션",icon:"💧",desc:"MP 30 회복",price:40,type:"mp",value:30},mpM:{name:"중형 MP 포션",icon:"🔷",desc:"MP 80 회복",price:100,type:"mp",value:80},mpL:{name:"대형 MP 포션",icon:"🔹",desc:"MP 180 회복",price:220,type:"mp",value:180}
+};
+function renderConsumableShop(){
+ const el=document.getElementById("shopConsumables");if(!el)return;el.innerHTML='<div class="consumableGrid"></div><div class="shopTier" style="margin-top:10px"><h3>🛡 강화 방지권</h3><div class="shopItem"><span>강화 실패 시 강화 단계 하락 방지 · 보유 '+protectionScrolls+'개 · 1,000 G</span><button id="buyScrollBtn">구매하기</button></div></div>';
+ const grid=el.querySelector(".consumableGrid");Object.entries(CONSUMABLE_DATA).forEach(([id,d])=>{const card=document.createElement("div");card.className="consumableCard";card.innerHTML=`<h3>${d.icon} ${d.name}</h3><p>${d.desc}<br>보유 수량: <b>${consumables[id]||0}개</b><br>가격: ${d.price.toLocaleString()} G</p><button class="buyPotion">구매하기</button><button class="usePotion">사용하기</button>`;card.querySelector(".buyPotion").onclick=()=>buyConsumable(id);card.querySelector(".usePotion").onclick=()=>useConsumable(id);card.querySelector(".usePotion").disabled=!(consumables[id]>0);grid.appendChild(card)});
+ el.querySelector("#buyScrollBtn").onclick=buyProtection;
+}
+function buyConsumable(id){const d=CONSUMABLE_DATA[id];if(!d)return;if(p.gold<d.price){toast("골드가 부족합니다!");return}p.gold-=d.price;consumables[id]=(consumables[id]||0)+1;updateHUD();save();renderConsumableShop();toast(d.name+" 구매 완료!")}
+function useConsumable(id){const d=CONSUMABLE_DATA[id];if(!d||!(consumables[id]>0))return;const key=d.type==="hp"?"hp":"mp",max=d.type==="hp"?p.maxHp:p.maxMp;if((d.type==="hp"?p.hp:p.mp)>=max){toast(d.type==="hp"?"HP가 이미 가득 찼습니다.":"MP가 이미 가득 찼습니다.");return}consumables[id]--;if(d.type==="hp")p.hp=Math.min(p.maxHp,p.hp+d.value);else p.mp=Math.min(p.maxMp,p.mp+d.value);updateHUD();save();renderConsumableShop();toast(d.name+" 사용! "+d.type.toUpperCase()+" 회복")}
+function buyItem(tierId,slot){
+ const tier=TIERS.find(t=>t.id===tierId);if(!tier||p.gold<tier.price){toast("골드가 부족합니다!");return}
+ const item=makeItem(tierId,slot,slot==="weapon"?getWeaponType():null);if(!item)return;
+ p.gold-=tier.price;inventory.push(item);updateHUD();save();renderShop();toast("구매 완료! "+itemName(item)+" · "+item.quality+"급");
+}
+function buyProtection(){
+ if(p.gold<1000){toast("골드가 부족합니다!");return}
+ p.gold-=1000;protectionScrolls++;updateHUD();save();renderShop();toast("🛡 보호 주문서 1개 구매 완료!");
+}
+function getGuilds(){try{return JSON.parse(localStorage.getItem(GUILDS_KEY))||{}}catch(e){return {}}}
+function saveGuilds(g){localStorage.setItem(GUILDS_KEY,JSON.stringify(g))}
+function getMyGuild(){const users=getUsers(),id=users[currentUser]?.data?.guildId;if(!id)return null;const g=getGuilds();return g[id]||null}
+function openGuild(){renderGuild();document.getElementById("guildUI").style.display="flex"}
+function renderGuild(){
+ const host=document.getElementById("guildContent"),g=getMyGuild();host.innerHTML="";
+ if(g){const box=document.createElement("div");box.className="guildStats";box.innerHTML=`<div style="font-size:18px;font-weight:800;color:#f3d69d">🛡 ${g.name}</div><div style="margin-top:7px">길드장: ${g.leader}<br>길드원: ${g.members.length} / ${GUILD_CAP}명</div><div class="guildNotice">${g.notice||"길드 공지가 없습니다."}</div>`;host.appendChild(box);
+  const list=document.createElement("div");list.className="guildList";g.members.forEach((m,i)=>{const row=document.createElement("div");row.className="guildRow";row.innerHTML=`<div><strong>${m===g.leader?"👑 ":"⚔ "}${m}</strong><small>${m===g.leader?"길드장":"길드원"}</small></div></div>`;list.appendChild(row)});host.appendChild(list);
+  const leave=document.createElement("button");leave.className="guildAction";leave.style.width="100%";leave.style.marginTop="12px";leave.textContent="길드 탈퇴";leave.onclick=leaveGuild;host.appendChild(leave);return;
+ }
+ const create=document.createElement("div");create.innerHTML='<div class="guildStats">가입한 길드가 없습니다.<br>길드를 직접 만들거나 기존 길드에 가입할 수 있습니다.</div><div class="guildCreate"><input id="guildNameInput" maxlength="12" placeholder="새 길드 이름 (2~12자)"><button id="createGuildBtn">500 G로 생성</button></div><div class="panelSub">가입 가능한 길드</div><div class="guildList" id="availableGuilds"></div>';
+ host.appendChild(create);create.querySelector("#createGuildBtn").onclick=createGuild;
+ const list=create.querySelector("#availableGuilds"),all=getGuilds(),entries=Object.entries(all);
+ if(!entries.length)list.innerHTML='<div class="guildNotice">아직 생성된 길드가 없습니다. 첫 길드를 만들어 보세요!</div>';
+ entries.forEach(([id,item])=>{const row=document.createElement("div");row.className="guildRow";row.innerHTML=`<div><strong>🛡 ${item.name}</strong><small>길드장 ${item.leader} · ${item.members.length}/${GUILD_CAP}명</small></div><button class="guildAction">가입</button>`;row.querySelector("button").disabled=item.members.length>=GUILD_CAP||item.members.includes(currentUser);row.querySelector("button").onclick=()=>joinGuild(id);list.appendChild(row)});
+}
+function setMyGuildId(id){const users=getUsers();if(!users[currentUser])return;users[currentUser].data=users[currentUser].data||{};users[currentUser].data.guildId=id;saveUsers(users)}
+function createGuild(){const name=document.getElementById("guildNameInput")?.value.trim();if(!name||name.length<2||name.length>12){toast("길드 이름은 2~12자로 입력하세요.");return}if(p.gold<500){toast("길드 생성에는 500 G가 필요합니다.");return}const all=getGuilds();if(Object.values(all).some(g=>g.name.toLowerCase()===name.toLowerCase())){toast("이미 사용 중인 길드 이름입니다.");return}const id="guild_"+Date.now()+"_"+Math.random().toString(36).slice(2,7);all[id]={name,leader:currentUser,members:[currentUser],notice:"함께 성장하는 길드에 오신 것을 환영합니다!",createdAt:Date.now()};saveGuilds(all);p.gold-=500;setMyGuildId(id);updateHUD();save();renderGuild();toast("🛡 길드 생성 완료! -500 G")}
+function joinGuild(id){const all=getGuilds(),g=all[id];if(!g||g.members.length>=GUILD_CAP){toast("가입할 수 없는 길드입니다.");return}if(g.members.includes(currentUser)){setMyGuildId(id);renderGuild();return}g.members.push(currentUser);saveGuilds(all);setMyGuildId(id);renderGuild();toast(g.name+" 길드에 가입했습니다!")}
+function leaveGuild(){const users=getUsers(),id=users[currentUser]?.data?.guildId;if(!id)return;const all=getGuilds(),g=all[id];if(g){g.members=g.members.filter(m=>m!==currentUser);if(g.leader===currentUser){if(g.members.length){g.leader=g.members[0]}else delete all[id]}if(!g.members.length)delete all[id];saveGuilds(all)}setMyGuildId(null);renderGuild();toast("길드에서 탈퇴했습니다.")}
+function rollEquipmentDrop(){
+ const rates=DROP_RATES[currentGround.id]||{},total=Object.values(rates).reduce((a,b)=>a+b,0);
+ if(Math.random()*100>=total)return;
+ let r=Math.random()*total,tierId=null;for(const [id,rate] of Object.entries(rates)){r-=rate;if(r<0){tierId=id;break}}
+ if(!tierId)return;const slots=["helmet","chest","leggings","boots"],slot=slots[Math.floor(Math.random()*slots.length)];
+ const item=makeItem(tierId,slot,slot==="weapon"?getWeaponType():null);if(!item)return;
+ inventory.push(item);save();toast("✨ 장비 드롭! "+itemName(item)+" · "+item.quality+"급");
+}
+function dropMaterial(monsterName){
+ const data=MATERIALS[monsterName];if(!data||Math.random()*100>=data.chance)return;
+ let item=materials.find(v=>v.name===data.name);
+ if(!item){item={name:data.name,price:data.price,count:0};materials.push(item)}
+ item.count++;save();toast("📦 재료 획득! "+data.name+" x1");
+}
+function renderMaterials(){
+ const list=document.getElementById("materialList");list.innerHTML="";
+ if(!materials.length){list.innerHTML='<div style="grid-column:1/-1;text-align:center;color:#91a2b5;padding:25px">보유한 재료가 없습니다.</div>';return}
+ materials.forEach(item=>{
+  const card=document.createElement("div");card.className="itemCard";const total=item.count*item.price;
+  card.innerHTML=`<strong>📦 ${item.name}</strong><p>보유 수량: <b>${item.count}개</b><br>개당 판매 가격: ${item.price.toLocaleString()} G<br>전체 판매 금액: <b style="color:#f3d69d">${total.toLocaleString()} G</b></p><div class="materialSellButtons"><button class="sellOne">1개 판매</button><button class="sellAll">전체 판매</button></div>`;
+  card.querySelector(".sellOne").onclick=()=>sellMaterial(item.name,1);card.querySelector(".sellAll").onclick=()=>sellMaterial(item.name,item.count);list.appendChild(card);
+ });
+}
+function sellMaterial(name,quantity){
+ const item=materials.find(v=>v.name===name);if(!item||item.count<=0)return;
+ const amountToSell=Math.min(item.count,Math.max(1,Math.floor(quantity))),amount=amountToSell*item.price;
+ item.count-=amountToSell;p.gold+=amount;if(item.count<=0)materials=materials.filter(v=>v!==item);
+ updateHUD();save();renderMaterials();toast("💰 "+name+" "+amountToSell+"개 판매! +"+amount.toLocaleString()+" G");
+}
+
+/* 오리지널 판타지 배경음악 */
+let audioContext=null,bgmMaster=null,bgmTimer=null,bgmStep=0,bgmZone="",bgmEnabled=true;
+function initAudio(){
+ if(audioContext)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+ audioContext=new A();bgmMaster=audioContext.createGain();bgmMaster.gain.value=0;bgmMaster.connect(audioContext.destination);
+}
+function resumeAudio(){initAudio();if(audioContext&&audioContext.state==="suspended")audioContext.resume()}
+function midiToFreq(n){return 440*Math.pow(2,(n-69)/12)}
+function playMusicNote(note,start,duration,volume,type="sine"){
+ if(!audioContext||!bgmMaster)return;
+ const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type=type;osc.frequency.setValueAtTime(midiToFreq(note),start);
+ gain.gain.setValueAtTime(.001,start);gain.gain.linearRampToValueAtTime(volume,start+.16);gain.gain.setTargetAtTime(.001,start+duration*.65,.3);
+ osc.connect(gain);gain.connect(bgmMaster);osc.start(start);osc.stop(start+duration+.5);
+}
+function playMusicChord(notes,start,duration,volume){notes.forEach((note,i)=>playMusicNote(note,start,duration,volume/(i===0?1.2:2),"triangle"))}
+const MUSIC={
+ village:{tempo:650,melody:[72,76,79,76,74,77,81,77,72,76,79,84,79,76,74,76],chords:[[48,55,60],[53,57,60],[55,59,62],[48,55,60]]},
+ hunt:{tempo:430,melody:[62,65,69,72,69,65,60,64,67,72,67,64,62,65,69,74],chords:[[38,45,50],[41,48,53],[43,50,55],[36,43,48]]}
+};
+function scheduleMusicStep(){
+ if(!audioContext||!bgmMaster||!bgmEnabled||!bgmZone)return;const track=MUSIC[bgmZone]||MUSIC.village,now=audioContext.currentTime+.04,step=bgmStep%track.melody.length;
+ if(step%4===0){const chord=track.chords[Math.floor(step/4)%track.chords.length];playMusicChord(chord,now,track.tempo/1000*3.8,.035);playMusicNote(chord[0]-12,now,track.tempo/1000*3.5,.045,"sine")}
+ const note=track.melody[step];playMusicNote(note,now,track.tempo/1000*.95,.025,"sine");if(step%2===1)playMusicNote(note-12,now,track.tempo/1000*.8,.012,"triangle");bgmStep++;
+}
+function stopBGM(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null}if(bgmMaster&&audioContext){bgmMaster.gain.cancelScheduledValues(audioContext.currentTime);bgmMaster.gain.setTargetAtTime(0,audioContext.currentTime,.25)}}
+function startBGM(which){
+ if(!bgmEnabled)return;resumeAudio();if(!audioContext||!bgmMaster)return;if(bgmZone===which&&bgmTimer)return;
+ stopBGM();bgmZone=which;bgmStep=0;bgmMaster.gain.cancelScheduledValues(audioContext.currentTime);bgmMaster.gain.setTargetAtTime(.7,audioContext.currentTime,.7);scheduleMusicStep();bgmTimer=setInterval(scheduleMusicStep,(MUSIC[which]||MUSIC.village).tempo);updateMusicButton();
+}
+function toggleBGM(){bgmEnabled=!bgmEnabled;if(bgmEnabled){startBGM(zone==="village"?"village":"hunt");toast("🎵 배경음악을 켰습니다.")}else{stopBGM();toast("🔇 배경음악을 껐습니다.")}updateMusicButton()}
+function updateMusicButton(){const b=document.getElementById("musicToggle");if(b)b.textContent=bgmEnabled?"🎵 음악 ON":"🔇 음악 OFF"}
+function playSFX(type){
+ resumeAudio();if(!audioContext)return;const now=audioContext.currentTime,o=audioContext.createOscillator(),g=audioContext.createGain();
+ o.type=type==="attack"?"sawtooth":type==="skill"?"square":"triangle";
+ o.frequency.setValueAtTime(type==="attack"?(p.weapon==="staff"?780:420):type==="skill"?620:210,now);
+ o.frequency.exponentialRampToValueAtTime(type==="attack"?100:type==="skill"?170:65,now+.14);
+ g.gain.setValueAtTime(.001,now);g.gain.linearRampToValueAtTime(type==="skill"?.13:.1,now+.01);g.gain.exponentialRampToValueAtTime(.001,now+.17);
+ o.connect(g);g.connect(audioContext.destination);o.start();o.stop(now+.18);
+}
+document.addEventListener("pointerdown",resumeAudio);
+
+function updateLocation(){
+ const name=document.getElementById("locationName"),sub=document.getElementById("locationSub");
+ if(zone==="village"){name.textContent="ROYAL VILLAGE";sub.textContent="SAFE ZONE · BEGINNER TOWN";document.getElementById("battleInfo").style.display="none";document.getElementById("mapTitle").textContent="VILLAGE MAP"}
+ else{name.textContent=currentGround.name;sub.textContent=(isStageChallenge?("STAGE "+stageLabel(currentStage)+" · "):"FREE HUNT · ")+currentGround.sub;document.getElementById("battleInfo").style.display="block";document.getElementById("mapTitle").textContent="HUNTING MAP"}
+}
+function stageLabel(n){return Math.ceil(n/10)+"-"+(((n-1)%10)+1)}
+function stageRegion(n){return Math.ceil(n/10)}
+function openHuntSelect(){
+ if(zone!=="village")return;resetJoystick();const cards=document.getElementById("huntCards");cards.innerHTML="";
+ document.getElementById("stageProgressText").textContent=`최고 해금: ${stageLabel(highestStage)} · 총 60개 스테이지`;
+ HUNTING_GROUNDS.forEach((g,idx)=>{
+  const region=idx+1,head=document.createElement("div");head.className="stageRegionTitle";head.textContent=`REGION ${region} · ${g.name} · 추천 ${g.level}`;cards.appendChild(head);
+  for(let step=1;step<=10;step++){
+   const n=idx*10+step,locked=n>highestStage,card=document.createElement("div");card.className="stageCard"+(locked?" locked":"")+(n===highestStage?" current":"");
+   const stageScale=1+(step-1)*.12;
+   card.innerHTML=`<strong>STAGE ${stageLabel(n)}</strong><small>${g.monsters.map(m=>m.name).join(" · ")}</small><small>몬스터 능력치 ×${stageScale.toFixed(2)} · ${STAGE_KILLS_REQUIRED}마리 처치</small><button ${locked?"disabled":""}>${locked?"🔒 잠김":n===highestStage?"도전하기":"다시 도전"}</button>`;
+   if(!locked)card.querySelector("button").onclick=()=>enterHunt(n);cards.appendChild(card);
+  }
+ });
+ document.getElementById("huntSelect").style.display="flex";
+}
+function openGroundSelect(){
+ if(zone!=="village")return;resetJoystick();const cards=document.getElementById("groundCards");cards.innerHTML="";
+ HUNTING_GROUNDS.forEach(g=>{const card=document.createElement("div");card.className="huntCard";card.innerHTML=`<strong>${g.name}</strong><div class="huntLevel">추천 레벨 ${g.level}</div><div class="huntMonsters">출현 몬스터: ${g.monsters.map(m=>m.name).join(" · ")}</div><button>자유 사냥 입장</button>`;card.querySelector("button").onclick=()=>enterGround(g.id);cards.appendChild(card)});
+ document.getElementById("groundSelect").style.display="flex";
+}
+function closeGroundSelect(){document.getElementById("groundSelect").style.display="none"}
+function enterGround(groundId){
+ const g=HUNTING_GROUNDS.find(v=>v.id===groundId);if(!g)return;isStageChallenge=false;stageKills=0;currentGround=g;zone="hunt";monsters=[];particles=[];skillEffects=[];spawnTimer=0;p.x=PORTALS.hunt.x;p.y=PORTALS.hunt.y+260;p.faceX=0;p.faceY=1;p.invincible=1.5;
+ closeGroundSelect();resetJoystick();updateLocation();updateHUD();updateMiniMap();save();startBGM("hunt");toast(`${g.name} 자유 사냥을 시작합니다!`);
+}
+function closeHuntSelect(){document.getElementById("huntSelect").style.display="none"}
+function enterHunt(stageNo){
+ const n=Math.max(1,Math.min(60,Number(stageNo)||1));if(n>highestStage){toast("아직 잠겨 있는 스테이지입니다.");return}
+ const g=HUNTING_GROUNDS[stageRegion(n)-1];if(!g)return;isStageChallenge=true;currentStage=n;stageKills=0;currentGround=g;zone="hunt";monsters=[];particles=[];skillEffects=[];spawnTimer=0;
+ p.x=PORTALS.hunt.x;p.y=PORTALS.hunt.y+260;p.faceX=0;p.faceY=1;p.invincible=1.5;
+ closeHuntSelect();document.getElementById("stageClear").style.display="none";resetJoystick();updateLocation();updateHUD();updateMiniMap();save();startBGM("hunt");toast(`STAGE ${stageLabel(currentStage)} 입장! ${STAGE_KILLS_REQUIRED}마리를 처치하세요.`);
+}
+function completeStage(){
+ if(stageKills<STAGE_KILLS_REQUIRED)return;
+ highestStage=Math.max(highestStage,Math.min(60,currentStage+1));save();
+ document.getElementById("stageClearName").textContent="STAGE "+stageLabel(currentStage);
+ document.getElementById("stageClearProgress").textContent=currentStage>=60?"모든 스테이지를 정복했습니다!":"다음 스테이지가 해금되었습니다. 현재 진행도: "+currentStage+" / 60";
+ const next=document.getElementById("stageNextButton");next.disabled=currentStage>=60;next.textContent=currentStage>=60?"최종 스테이지 정복 완료":"다음 스테이지 · "+stageLabel(currentStage+1);
+ document.getElementById("stageClear").style.display="flex";monsters=[];spawnTimer=999;save();
+}
+function goNextStage(){if(currentStage>=60)return;document.getElementById("stageClear").style.display="none";enterHunt(currentStage+1)}
+function backToVillageFromStage(){document.getElementById("stageClear").style.display="none";returnVillage()}
+
+function returnVillage(){
+ isStageChallenge=false;stageKills=0;zone="village";monsters=[];particles=[];skillEffects=[];spawnTimer=0;p.x=PORTALS.village.x;p.y=PORTALS.village.y-100;p.hp=Math.min(p.maxHp,p.hp+20);p.invincible=1.5;
+ resetJoystick();updateLocation();updateHUD();updateMiniMap();save();startBGM("village");toast("🏰 왕국 마을로 귀환했습니다!");
+}
+function checkPortal(){
+ if(zone==="village"&&Math.hypot(p.x-PORTALS.village.x,p.y-PORTALS.village.y)<85){if(document.getElementById("groundSelect").style.display!=="flex")openGroundSelect()}
+ else if(zone==="hunt"&&Math.hypot(p.x-PORTALS.hunt.x,p.y-PORTALS.hunt.y)<HUNT_RETURN_DISTANCE)returnVillage();
+}
+function spawnMonster(){
+ if(zone!=="hunt")return;const a=Math.random()*Math.PI*2,d=280+Math.random()*480;
+ const x=Math.max(100,Math.min(WORLD.w-100,p.x+Math.cos(a)*d)),y=Math.max(280,Math.min(WORLD.h-170,p.y+Math.sin(a)*d));
+ const base=currentGround.monsters[Math.floor(Math.random()*currentGround.monsters.length)];
+ const within=isStageChallenge?((currentStage-1)%10):0,scale=isStageChallenge?1+within*.12:1;
+ const stronger={...base,hp:Math.round(base.hp*2.2*scale),attack:Math.max(1,Math.round(base.attack*1.7*scale)),speed:Math.round(base.speed*1.12),exp:Math.round(base.exp*scale)};
+ monsters.push({...stronger,x,y,maxHp:stronger.hp,hitTimer:0,alive:true});updateHUD();
+}
+function makeParticles(x,y,color){for(let i=0;i<12;i++){const a=Math.random()*Math.PI*2,s=60+Math.random()*150;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4,color})}}
+function killMonster(m){
+ if(!m.alive||(isStageChallenge&&stageKills>=STAGE_KILLS_REQUIRED))return;m.alive=false;killCount++;if(isStageChallenge)stageKills++;gainExp(m.exp);makeParticles(m.x,m.y,"#f5d18b");monsters=monsters.filter(v=>v!==m);rollEquipmentDrop();dropMaterial(m.name);
+ const roll=Math.random()*100;if(roll<70){const n=10+Math.floor(Math.random()*11);p.gold+=n;toast("🪙 골드 획득! +"+n+" G")}
+ else if(roll<90){const n=1+Math.floor(Math.random()*3);p.diamond+=n;toast("💎 다이아 획득! +"+n)}else toast("몬스터 처치! 보상은 나오지 않았습니다.");
+ updateHUD();save();if(isStageChallenge&&stageKills>=STAGE_KILLS_REQUIRED)completeStage();
+}
+function nearestMonster(){let best=null,dist=Infinity;for(const m of monsters){const d=Math.hypot(m.x-p.x,m.y-p.y);if(d<dist){dist=d;best=m}}return best}
+function fireAttack(dx,dy){
+ if(!running||zone!=="hunt"||attackCooldown>0)return;let len=Math.hypot(dx,dy);if(len<.01){dx=p.faceX;dy=p.faceY;len=1}
+ dx/=len;dy/=len;p.faceX=dx;p.faceY=dy;attackCooldown=.35;
+ const reach=WEAPONS[p.weapon].reach,angle=Math.atan2(dy,dx);swordSwing={angle,progress:0,duration:.32,weapon:p.weapon};playSFX("attack");let hit=0;
+ monsters.slice().forEach(m=>{
+  const mx=m.x-p.x,my=m.y-p.y,d=Math.hypot(mx,my);if(d<.001||d-m.size>reach)return;
+  const diff=Math.atan2(Math.sin(Math.atan2(my,mx)-angle),Math.cos(Math.atan2(my,mx)-angle));
+  if(Math.abs(diff)>(p.weapon==="staff"?.28:.88))return;
+  m.hp-=getTotalAttack();hit++;makeParticles(m.x,m.y,p.weapon==="staff"?"#8bdcff":"#ffe1a0");if(m.hp<=0)killMonster(m);
+ });
+ if(hit)playSFX("hit");save();
+}
+attackBtn.addEventListener("pointerdown",e=>{
+ e.preventDefault();if(!running||zone!=="hunt")return;aiming=true;aimPointer=e.pointerId;aimStartX=e.clientX;aimStartY=e.clientY;aimX=p.faceX;aimY=p.faceY;attackBtn.classList.add("aiming");document.getElementById("aimText").style.display="block";try{attackBtn.setPointerCapture(e.pointerId)}catch(err){}
+});
+attackBtn.addEventListener("pointermove",e=>{
+ if(!aiming||e.pointerId!==aimPointer)return;const dx=e.clientX-aimStartX,dy=e.clientY-aimStartY,d=Math.hypot(dx,dy);if(d>8){aimX=dx/d;aimY=dy/d}
+});
+function releaseAttack(e){
+ if(!aiming||e.pointerId!==aimPointer)return;const dx=e.clientX-aimStartX,dy=e.clientY-aimStartY;
+ if(Math.hypot(dx,dy)<18){const m=nearestMonster();if(m){aimX=m.x-p.x;aimY=m.y-p.y}else{aimX=p.faceX;aimY=p.faceY}}
+ fireAttack(aimX,aimY);aiming=false;aimPointer=null;attackBtn.classList.remove("aiming");document.getElementById("aimText").style.display="none";
+}
+attackBtn.addEventListener("pointerup",releaseAttack);
+attackBtn.addEventListener("pointercancel",()=>{aiming=false;aimPointer=null;attackBtn.classList.remove("aiming");document.getElementById("aimText").style.display="none"});
+function moveJoystick(e){
+ const r=joystick.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=37,d=Math.hypot(dx,dy);
+ if(d>max){dx=dx/d*max;dy=dy/d*max}joyX=dx/max;joyY=dy/max;stick.style.left=`calc(50% + ${dx}px)`;stick.style.top=`calc(50% + ${dy}px)`;
+}
+function resetJoystick(){joyActive=false;joyX=0;joyY=0;stick.style.left="50%";stick.style.top="50%"}
+joystick.addEventListener("pointerdown",e=>{e.preventDefault();joyActive=true;joystick.setPointerCapture(e.pointerId);moveJoystick(e)});
+joystick.addEventListener("pointermove",e=>{if(joyActive)moveJoystick(e)});
+joystick.addEventListener("pointerup",resetJoystick);joystick.addEventListener("pointercancel",resetJoystick);joystick.addEventListener("lostpointercapture",resetJoystick);
+
+function update(dt){
+ if(!running)return;ambientTime+=dt;
+ let dx=joyActive?joyX:0,dy=joyActive?joyY:0,len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}
+ if(len>.05){p.x+=dx*p.speed*dt;p.y+=dy*p.speed*dt;p.faceX=dx;p.faceY=dy}
+ p.x=Math.max(45,Math.min(WORLD.w-45,p.x));p.y=Math.max(45,Math.min(WORLD.h-45,p.y));
+ checkPortal();p.invincible=Math.max(0,p.invincible-dt);attackCooldown=Math.max(0,attackCooldown-dt);
+ if(ambientTime-lastDamageTime>=REGEN_DELAY&&p.hp>0&&p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+p.maxHp*REGEN_RATE*dt);
+ p.mp=Math.min(p.maxMp,p.mp+dt*2);
+ Object.keys(skillCooldowns).forEach(id=>{skillCooldowns[id]=Math.max(0,skillCooldowns[id]-dt);if(skillCooldowns[id]<=0)delete skillCooldowns[id]});
+ if(swordSwing){swordSwing.progress+=dt;if(swordSwing.progress>=swordSwing.duration)swordSwing=null}
+ skillEffects.forEach(e=>e.life-=dt);skillEffects=skillEffects.filter(e=>e.life>0);
+ if(zone==="hunt"){
+  if(!isStageChallenge||stageKills<STAGE_KILLS_REQUIRED){spawnTimer+=dt;if(spawnTimer>=4){spawnTimer-=4;spawnMonster()}}
+  monsters.slice().forEach(m=>{
+   const mx=p.x-m.x,my=p.y-m.y,d=Math.hypot(mx,my);
+   if(d>53){m.x+=mx/(d||1)*m.speed*dt;m.y+=my/(d||1)*m.speed*dt}
+   m.hitTimer-=dt;
+   if(d<53&&m.hitTimer<=0&&p.invincible<=0){
+    const damage=Math.max(1,m.attack-getTotalDefense());p.hp=Math.max(0,p.hp-damage);lastDamageTime=ambientTime;p.invincible=.7;m.hitTimer=1.2;
+    makeParticles(p.x,p.y,"#ff6277");playSFX("hit");
+    if(p.hp<=0){p.hp=0;running=false;resetJoystick();save();showDeath()}
+   }
+  });
+ }else spawnTimer=0;
+ particles.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt});particles=particles.filter(q=>q.life>0);
+ camera.x=Math.max(0,Math.min(WORLD.w-W,p.x-W/2));camera.y=Math.max(0,Math.min(WORLD.h-H,p.y-H/2));
+ updateHUD();updateMiniMap();updateSkillBar();
+}
+function showDeath(){
+ document.getElementById("death").style.display="flex";document.getElementById("heartCount").textContent="❤️ "+p.hearts;
+ const b=document.getElementById("reviveButton");b.disabled=p.hearts<=0;b.textContent=p.hearts>0?"하트 1개 사용하고 부활":"하트가 부족합니다";
+ document.getElementById("deathMessage").textContent=p.hearts>0?"하트 1개를 사용하면 모험을 이어갈 수 있습니다.":"보유한 하트가 없습니다.";
+}
+function respawn(){
+ if(p.hearts<=0)return;p.hearts--;stageKills=0;isStageChallenge=false;p.hp=p.maxHp;p.mp=p.maxMp;zone="village";p.x=900;p.y=520;p.invincible=2;monsters=[];particles=[];skillEffects=[];spawnTimer=0;lastDamageTime=-Infinity;
+ resetJoystick();document.getElementById("death").style.display="none";updateLocation();running=true;last=0;updateHUD();save();startBGM("village");requestAnimationFrame(loop);toast("❤️ 마을에서 부활!");
+}
+
+/* 배경 및 캐릭터 */
+function gradientRect(x,y,w,h,c1,c2){const g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.fillRect(x,y,w,h)}
+function drawGlow(x,y,r,color){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function drawTree(x,y,s=1,dark=false){
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle="#211e20";ctx.fillRect(-8,4,16,37);
+ ctx.fillStyle=dark?"#14251f":"#244c35";ctx.beginPath();ctx.arc(0,-8,30,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=dark?"#20382d":"#356a43";ctx.beginPath();ctx.arc(-10,-18,19,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=dark?"#2c4838":"#497b4b";ctx.beginPath();ctx.arc(9,-23,13,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function drawBuilding(x,y,w,h,name){
+ ctx.fillStyle="#0008";ctx.fillRect(x+9,y+12,w,h);gradientRect(x,y,w,h,"#9b8c76","#4e5360");
+ ctx.fillStyle="#33394a";ctx.fillRect(x-12,y-15,w+24,22);ctx.fillStyle="#c5a56d";ctx.fillRect(x-12,y-18,w+24,5);
+ ctx.fillStyle="#6c3540";ctx.beginPath();ctx.moveTo(x-18,y-15);ctx.lineTo(x+w/2,y-65);ctx.lineTo(x+w+18,y-15);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#26374a";ctx.fillRect(x+w/2-16,y+h-66,32,66);ctx.strokeStyle="#c8a66b";ctx.lineWidth=3;ctx.strokeRect(x+w/2-16,y+h-66,32,66);
+ for(let i=0;i<3;i++){const wx=x+22+i*(w-44)/2;ctx.fillStyle="#bce1e5";ctx.fillRect(wx,y+25,18,28);ctx.strokeStyle="#d7bd84";ctx.strokeRect(wx-3,y+22,24,34)}
+ ctx.fillStyle="#f1d59c";ctx.font="bold 13px Noto Sans KR";ctx.textAlign="center";ctx.fillText(name,x+w/2,y+h+19);
+}
+function drawPortal(x,y,color,label){
+ ctx.save();ctx.translate(x,y);ctx.fillStyle="#0009";ctx.beginPath();ctx.ellipse(0,20,75,25,0,0,Math.PI*2);ctx.fill();
+ drawGlow(0,0,125,color+"55");ctx.strokeStyle=color;ctx.lineWidth=7;ctx.shadowColor=color;ctx.shadowBlur=22;
+ ctx.beginPath();ctx.ellipse(0,-4,47,67,0,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle="#f8e8c2";ctx.font="bold 14px Noto Sans KR";ctx.textAlign="center";ctx.shadowBlur=8;ctx.fillText(label,0,92);ctx.restore();
+}
+function drawVillage(){
+ gradientRect(0,0,WORLD.w,WORLD.h,"#526e64","#283f3d");
+ for(let x=0;x<WORLD.w;x+=80)for(let y=0;y<WORLD.h;y+=80){ctx.fillStyle=((x/80+y/80)%2===0)?"#63796c":"#586f65";ctx.fillRect(x+1,y+1,78,78)}
+ ctx.fillStyle="#b7a98e";ctx.fillRect(820,75,160,1180);ctx.fillRect(0,500,1800,145);ctx.fillStyle="#d2c5a8";ctx.fillRect(835,75,8,1180);ctx.fillRect(957,75,8,1180);ctx.fillRect(0,510,1800,7);ctx.fillRect(0,630,1800,7);
+ drawBuilding(150,190,250,190,"무기 장인의 집");drawBuilding(1400,190,250,190,"왕국의 저택");drawBuilding(150,820,250,190,"모험가 길드");drawBuilding(1400,820,250,190,"마법 연구소");
+ for(let i=0;i<8;i++){drawTree(490+i*115,170,1);drawTree(490+i*115,1120,1)}
+ for(let i=0;i<5;i++){drawTree(85,350+i*130,.9);drawTree(1715,350+i*130,.9)}
+ ctx.save();ctx.translate(900,570);ctx.fillStyle="#5c6064";ctx.beginPath();ctx.ellipse(0,12,105,75,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#c4b99e";ctx.beginPath();ctx.ellipse(0,0,99,69,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#5d9da8";ctx.beginPath();ctx.ellipse(0,-2,83,54,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#a9e8e6";ctx.beginPath();ctx.ellipse(0,-7,56,33,0,0,Math.PI*2);ctx.fill();drawGlow(0,-55,55,"#78dcff55");ctx.restore();
+ drawPortal(PORTALS.village.x,PORTALS.village.y,"#46aaff","사냥터 선택");
+ ctx.fillStyle="#fff0c2";ctx.font="bold 15px Noto Sans KR";ctx.textAlign="center";ctx.fillText("ROYAL KINGDOM",900,225);
+}
+function drawHunt(){
+ gradientRect(0,0,WORLD.w,WORLD.h,currentGround.bg,"#091b20");
+ for(let x=0;x<WORLD.w;x+=75)for(let y=0;y<WORLD.h;y+=75){ctx.fillStyle=((x/75+y/75)%2===0)?"#ffffff0b":"#0000000b";ctx.fillRect(x+1,y+1,73,73)}
+ ctx.fillStyle="#534b3d";ctx.fillRect(765,0,270,WORLD.h);ctx.fillStyle="#78664b";ctx.fillRect(790,0,220,WORLD.h);
+ for(let y=0;y<WORLD.h;y+=100){ctx.fillStyle="#625744";ctx.fillRect(800,y,200,3)}
+ for(let i=0;i<65;i++){const x=(i*263+73)%WORLD.w,y=(i*197+95)%WORLD.h;if(x>730&&x<1070)continue;drawTree(x,y,.85+(i%4)*.12,true)}
+ for(let i=0;i<28;i++){const x=(i*419+170)%WORLD.w,y=(i*283+300)%WORLD.h;if(x>730&&x<1070)continue;ctx.fillStyle="#111c20";ctx.beginPath();ctx.ellipse(x,y+9,25,17,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#64706a";ctx.beginPath();ctx.moveTo(x-25,y+7);ctx.lineTo(x-12,y-17);ctx.lineTo(x+7,y-23);ctx.lineTo(x+27,y-5);ctx.lineTo(x+22,y+13);ctx.closePath();ctx.fill()}
+ ctx.strokeStyle="#8c7650";ctx.lineWidth=5;ctx.strokeRect(35,35,WORLD.w-70,WORLD.h-70);
+ drawPortal(PORTALS.hunt.x,PORTALS.hunt.y,"#ff4150","마을로 귀환");
+ ctx.fillStyle="#e4c68e";ctx.font="bold 15px Noto Sans KR";ctx.textAlign="center";ctx.fillText(currentGround.name.toUpperCase(),900,340);
+}
+function drawHP(x,y,hp,maxHp,width=65){
+ ctx.fillStyle="#090d16";ctx.fillRect(x-width/2,y,width,8);ctx.fillStyle="#ed5264";ctx.fillRect(x-width/2,y,width*Math.max(0,hp/maxHp),8);ctx.strokeStyle="#d6c49b";ctx.lineWidth=1;ctx.strokeRect(x-width/2,y,width,8);
+}
+function drawCharacter(){
+ ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle="#0007";ctx.beginPath();ctx.ellipse(0,27,27,12,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#202c3e";ctx.fillRect(-15,13,11,17);ctx.fillRect(5,13,11,17);ctx.fillStyle="#315e91";ctx.fillRect(-18,-13,36,32);ctx.fillStyle="#8d3046";ctx.fillRect(-19,-2,38,15);
+ ctx.fillStyle="#e9bf96";ctx.beginPath();ctx.arc(0,-27,16,0,Math.PI*2);ctx.fill();ctx.fillStyle="#302c2a";ctx.fillRect(-15,-42,30,10);ctx.fillRect(-9,-30,4,4);ctx.fillRect(5,-30,4,4);
+ ctx.save();ctx.rotate(Math.atan2(p.faceY,p.faceX));
+ if(p.weapon==="sword"){ctx.fillStyle="#422718";ctx.fillRect(5,-3,17,6);ctx.fillStyle="#d5aa60";ctx.fillRect(17,-11,5,22);const g=ctx.createLinearGradient(20,-6,68,6);g.addColorStop(0,"#777f8d");g.addColorStop(.5,"#fff");g.addColorStop(1,"#6688a9");ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(20,-6);ctx.lineTo(58,-4);ctx.lineTo(70,0);ctx.lineTo(58,4);ctx.lineTo(20,6);ctx.closePath();ctx.fill()}
+ else{ctx.strokeStyle="#bd9455";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(7,5);ctx.lineTo(52,-8);ctx.stroke();ctx.fillStyle="#4a9fd0";ctx.beginPath();ctx.arc(54,-9,9,0,Math.PI*2);ctx.fill()}
+ ctx.restore();if(zone==="hunt")drawHP(0,-51,p.hp,p.maxHp,72);else{ctx.fillStyle="#fff0c2";ctx.font="bold 10px Noto Sans KR";ctx.textAlign="center";ctx.fillText("SAFE",0,-54)}ctx.restore();
+}
+function drawAttackEffect(){
+ if(!swordSwing)return;const t=Math.max(0,Math.min(1,swordSwing.progress/swordSwing.duration)),fade=1-t,angle=swordSwing.angle,weapon=swordSwing.weapon;
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);
+ if(weapon==="sword"){const start=-.95+t*.25,end=.95+t*.25;ctx.globalAlpha=fade;ctx.shadowColor="#ffe08a";ctx.shadowBlur=25;ctx.beginPath();ctx.arc(0,0,76,start,end);ctx.strokeStyle="#fff1b4";ctx.lineWidth=12*(1-t*.45);ctx.lineCap="round";ctx.stroke();ctx.beginPath();ctx.arc(0,0,68,start,end);ctx.strokeStyle="#e5a844";ctx.lineWidth=4;ctx.stroke()}
+ else{ctx.globalAlpha=fade;drawGlow(110,0,55,"#55cfff");ctx.strokeStyle="#8ceaff";ctx.shadowColor="#39bfff";ctx.shadowBlur=25;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(25,0);ctx.lineTo(300,0);ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(30,0);ctx.lineTo(300,0);ctx.stroke();ctx.beginPath();ctx.arc(300,0,15+Math.sin(t*10)*5,0,Math.PI*2);ctx.fillStyle="#a8efff";ctx.fill()}
+ ctx.restore();ctx.globalAlpha=1;ctx.shadowBlur=0;
+}
+function drawSkillEffects(){
+ skillEffects.forEach(e=>{
+  const t=e.life/e.maxLife,fade=Math.max(0,t);ctx.save();ctx.globalAlpha=fade;ctx.translate(e.x,e.y);ctx.rotate(e.angle);
+  ctx.strokeStyle=e.color;ctx.fillStyle=e.color+"33";ctx.shadowColor=e.color;ctx.shadowBlur=30;ctx.lineWidth=8;
+  if(e.type==="line"){ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(e.range,0);ctx.stroke();ctx.beginPath();ctx.arc(e.range,0,22*(1-t)+12,0,Math.PI*2);ctx.fill();ctx.stroke()}
+  else if(e.type==="dash"){ctx.beginPath();ctx.arc(0,0,e.radius*(1.1-t*.2),-.9,.9);ctx.stroke()}
+  else{ctx.beginPath();ctx.arc(0,0,e.radius*(1.1-t*.2),0,Math.PI*2);ctx.fill();ctx.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*e.radius*.35,Math.sin(a)*e.radius*.35);ctx.lineTo(Math.cos(a)*e.radius,Math.sin(a)*e.radius);ctx.stroke()}}
+  ctx.restore();
+ });
+ ctx.globalAlpha=1;ctx.shadowBlur=0;
+}
+function drawMonster(m){
+ ctx.save();ctx.translate(m.x,m.y);const s=m.size;ctx.fillStyle="#0008";ctx.beginPath();ctx.ellipse(0,24,s*1.05,s*.38,0,0,Math.PI*2);ctx.fill();
+ ctx.translate(0,Math.sin(ambientTime*5+m.x*.03)*2);ctx.fillStyle=m.color;ctx.strokeStyle="#25202a";ctx.lineWidth=3;
+ if(m.name.includes("드래곤")||m.name.includes("와이번")){ctx.beginPath();ctx.moveTo(-s,-s*.5);ctx.lineTo(-s*1.5,-s*1.3);ctx.lineTo(-s*.5,-s*.2);ctx.lineTo(s,-s*.5);ctx.lineTo(s*1.5,-s*1.3);ctx.lineTo(s*.6,-s*.1);ctx.lineTo(s,s*.6);ctx.lineTo(-s,s*.6);ctx.closePath();ctx.fill();ctx.stroke()}
+ else if(m.name.includes("늑대")||m.name.includes("울프")){ctx.beginPath();ctx.ellipse(0,0,s*1.05,s*.62,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(s*.3,-s*.3);ctx.lineTo(s*.6,-s*1.1);ctx.lineTo(s*.85,-s*.3);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-s*.3,-s*.3);ctx.lineTo(-s*.6,-s*1.1);ctx.lineTo(-s*.85,-s*.3);ctx.fill();ctx.stroke()}
+ else if(m.name.includes("망령")||m.name.includes("정령")){ctx.globalAlpha=.85;ctx.beginPath();ctx.moveTo(-s*.8,s*.7);ctx.quadraticCurveTo(-s*1.2,-s,-s*.3,-s);ctx.quadraticCurveTo(s*.9,-s*1.2,s*.8,-s*.2);ctx.lineTo(s*.5,s*.7);ctx.lineTo(0,s*.4);ctx.lineTo(-s*.4,s*.8);ctx.closePath();ctx.fill();ctx.stroke();ctx.globalAlpha=1}
+ else if(m.name==="독버섯"){ctx.fillStyle="#eee0c9";ctx.beginPath();ctx.ellipse(0,s*.3,s*.45,s*.6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=m.color;ctx.beginPath();ctx.arc(0,-s*.25,s,Math.PI,0);ctx.fill();ctx.stroke()}
+ else{ctx.beginPath();ctx.ellipse(0,0,s*.85,s*.85,0,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-s*.25,-s*.05,4,0,Math.PI*2);ctx.arc(s*.25,-s*.05,4,0,Math.PI*2);ctx.fill();ctx.fillStyle="#16121b";ctx.beginPath();ctx.arc(-s*.25,-s*.05,2,0,Math.PI*2);ctx.arc(s*.25,-s*.05,2,0,Math.PI*2);ctx.fill();ctx.restore();
+ drawHP(m.x,m.y-m.size-25,m.hp,m.maxHp,65);ctx.fillStyle="#fff";ctx.font="bold 13px Noto Sans KR";ctx.textAlign="center";ctx.shadowColor="#000";ctx.shadowBlur=5;ctx.fillText(m.name,m.x,m.y-m.size-34);ctx.shadowBlur=0;
+}
+function drawAimGuide(){
+ if(!aiming||zone!=="hunt")return;ctx.save();ctx.translate(-camera.x,-camera.y);
+ const len=Math.hypot(aimX,aimY)||1,dx=aimX/len,dy=aimY/len,reach=WEAPONS[p.weapon].reach,endX=p.x+dx*reach,endY=p.y+dy*reach,color=p.weapon==="staff"?"#71ddff":"#ffe29a";
+ ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(endX,endY);ctx.strokeStyle=color;ctx.lineWidth=4;ctx.setLineDash([10,7]);ctx.shadowColor=color;ctx.shadowBlur=15;ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(endX,endY,12,0,Math.PI*2);ctx.fillStyle=color+"66";ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.restore();ctx.shadowBlur=0;
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(-camera.x,-camera.y);
+ if(zone==="village")drawVillage();else drawHunt();
+ monsters.forEach(drawMonster);drawCharacter();drawAttackEffect();drawSkillEffects();
+ particles.forEach(q=>{ctx.globalAlpha=Math.max(0,q.life/.4);ctx.fillStyle=q.color;ctx.shadowColor=q.color;ctx.shadowBlur=8;ctx.fillRect(q.x-3,q.y-3,6,6)});
+ ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.restore();if(aiming)drawAimGuide();
+}
+function updateMiniMap(){
+ const layer=document.getElementById("miniMonsters");layer.innerHTML="";
+ monsters.forEach(m=>{const dot=document.createElement("span");dot.style.cssText=`position:absolute;width:4px;height:4px;background:#e65d64;border-radius:50%;left:${m.x/WORLD.w*100}%;top:${m.y/WORLD.h*100}%`;layer.appendChild(dot)});
+ const dot=document.getElementById("miniPlayer");dot.style.left=p.x/WORLD.w*100+"%";dot.style.top=p.y/WORLD.h*100+"%";
+ document.getElementById("miniMap").style.background=zone==="village"?"linear-gradient(135deg,#718c77,#344f48)":`linear-gradient(135deg,${currentGround.bg},#102522)`;
+}
+function loop(t){if(!running)return;const dt=Math.min((t-last)/1000||0,.04);last=t;update(dt);draw();requestAnimationFrame(loop)}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){save();resetJoystick()}else if(running&&bgmEnabled)startBGM(zone==="village"?"village":"hunt")});
+setInterval(()=>{if(running)save()},5000);
+
+let load=0;const loadingMessages=["모험의 세계를 불러오는 중...","검과 마법을 준비하는 중...","몬스터 정보를 불러오는 중...","사냥터를 준비하는 중...","모험을 시작할 준비 완료!"];
+const loadingTimer=setInterval(()=>{
+ load=Math.min(100,load+Math.random()*8+3);document.getElementById("loadingBar").style.width=load+"%";
+ document.getElementById("loadingPercent").textContent=Math.floor(load)+"%";
+ document.getElementById("loadingMessage").textContent=loadingMessages[Math.min(4,Math.floor(load/22))];
+ if(load>=100){clearInterval(loadingTimer);setTimeout(()=>{document.getElementById("loading").style.display="none";document.getElementById("auth").style.display="flex"},400)}
+},150);
+updateHUD();updateMusicButton();
+</script>
+</body>
+</html>
